@@ -1,0 +1,74 @@
+{
+  "m3_insight": {
+    "insight": {
+      "udio_paznje_u_maski": 0.3164647820993282,
+      "povrsina_maske": 0.13257917037687716,
+      "omjer": 2.7054956371864876,
+      "p_lazno_prosjek": 0.9496953244549486,
+      "n": 210
+    },
+    "inpainting": {
+      "udio_paznje_u_maski": 0.19539897281142737,
+      "povrsina_maske": 0.24736801915134185,
+      "omjer": 0.5072130007504848,
+      "p_lazno_prosjek": 0.1554890452581932,
+      "n": 173
+    }
+  },
+  "m3_inpainting": {
+    "insight": {
+      "udio_paznje_u_maski": 0.12376233195797817,
+      "povrsina_maske": 0.13257917037687716,
+      "omjer": 0.0126753343221884,
+      "p_lazno_prosjek": 0.09607003822405683,
+      "n": 168
+    },
+    "inpainting": {
+      "udio_paznje_u_maski": 0.4101648694407178,
+      "povrsina_maske": 0.24736801915134185,
+      "omjer": 1.8385653798685007,
+      "p_lazno_prosjek": 0.9539795548351475,
+      "n": 272
+    }
+  },
+  "m3_text2img": {
+    "insight": {
+      "udio_paznje_u_maski": 0.02776911280914115,
+      "povrsina_maske": 0.13257917037687716,
+      "omjer": 0.0,
+      "p_lazno_prosjek": 0.011102717553223129,
+      "n": 89
+    },
+    "inpainting": {
+      "udio_paznje_u_maski": 0.33471589817759917,
+      "povrsina_maske": 0.24736801915134185,
+      "omjer": 1.0718470652519136,
+      "p_lazno_prosjek": 0.11727570356386718,
+      "n": 157
+    }
+  },
+  "final_efficientnet_b0": {
+    "insight": {
+      "udio_paznje_u_maski": 0.5948744628508136,
+      "povrsina_maske": 0.13257917037687716,
+      "omjer": 5.4368075632308255,
+      "p_lazno_prosjek": 0.9470898425382264,
+      "n": 212
+    },
+    "inpainting": {
+      "udio_paznje_u_maski": 0.5906192647879978,
+      "povrsina_maske": 0.24736801915134185,
+      "omjer": 2.885558497488726,
+      "p_lazno_prosjek": 0.9610350517344562,
+      "n": 273
+    }
+  },
+  "razlika_izvan_maske": {
+    "insight": 2.08,
+    "inpainting": 4.84
+  },
+  "broj_parova": {
+    "insight": 212,
+    "inpainting": 273
+  }
+}

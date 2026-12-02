@@ -1,0 +1,20 @@
+insight: 212 parova, prosjecna povrsina maske 13.3%, prosjecna razlika izvan maske 2.08 (od 255)
+inpainting: 273 parova, prosjecna povrsina maske 24.7%, prosjecna razlika izvan maske 4.84 (od 255)
+m3_insight       insight    paznja u izmijenjenom 31.6%  (povrsina 13.3%)  omjer 2.71  p(lazno) 0.95
+m3_insight       inpainting paznja u izmijenjenom 19.5%  (povrsina 24.7%)  omjer 0.51  p(lazno) 0.16
+m3_inpainting    insight    paznja u izmijenjenom 12.4%  (povrsina 13.3%)  omjer 0.01  p(lazno) 0.10
+m3_inpainting    inpainting paznja u izmijenjenom 41.0%  (povrsina 24.7%)  omjer 1.84  p(lazno) 0.95
+m3_text2img      insight    paznja u izmijenjenom 2.8%  (povrsina 13.3%)  omjer 0.00  p(lazno) 0.01
+m3_text2img      inpainting paznja u izmijenjenom 33.5%  (povrsina 24.7%)  omjer 1.07  p(lazno) 0.12
+final_efficientnet_b0 insight    paznja u izmijenjenom 59.5%  (povrsina 13.3%)  omjer 5.44  p(lazno) 0.95
+final_efficientnet_b0 inpainting paznja u izmijenjenom 59.1%  (povrsina 24.7%)  omjer 2.89  p(lazno) 0.96
+| detektor (trening) | test slike | pažnja u izmijenjenom dijelu | površina dijela | omjer (medijan) | prosječno p(lažno) |
+|---|---|---:|---:|---:|---:|
+| insight | insight | 31.6% | 13.3% | 2.71 | 0.95 |
+| insight | inpainting | 19.5% | 24.7% | 0.51 | 0.16 |
+| inpainting | insight | 12.4% | 13.3% | 0.01 | 0.10 |
+| inpainting | inpainting | 41.0% | 24.7% | 1.84 | 0.95 |
+| text2img | insight | 2.8% | 13.3% | 0.00 | 0.01 |
+| text2img | inpainting | 33.5% | 24.7% | 1.07 | 0.12 |
+| sve tri | insight | 59.5% | 13.3% | 5.44 | 0.95 |
+| sve tri | inpainting | 59.1% | 24.7% | 2.89 | 0.96 |
