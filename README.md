@@ -111,6 +111,12 @@ python -m src.pakovanje          # sve slike u jedan fajl — bitno na HDD-u
 # 4. bazni model i transfer learning
 python -m src.eksperiment --ime m2_mali_cnn --model mali_cnn --velicina 128 --epohe 8 --n-po-klasi 21000 --amp
 python -m src.eksperiment --ime m2_resnet18 --model resnet18 --epohe 5 --n-po-klasi 21000 --amp
+
+# 5. trening na jednoj metodi, test na sve tri (matrica 3x3)
+python -m src.eksperiment --ime m3_insight    --trening insight    --epohe 6 --n-po-klasi 16301
+python -m src.eksperiment --ime m3_inpainting --trening inpainting --epohe 6 --n-po-klasi 16301
+python -m src.eksperiment --ime m3_text2img   --trening text2img   --epohe 6 --n-po-klasi 16301
+python -m src.matrica
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -131,6 +137,7 @@ src/
   petlja.py        trening i evaluacija
   metrike.py       ROC-AUC, F1, tacnost, matrica konfuzije
   eksperiment.py   jedan eksperiment od pocetka do kraja
+  matrica.py       matrica generalizacije, krive ucenja
 results/           grafovi, tabele i metrike (+ logovi/)
 ```
 
@@ -174,6 +181,21 @@ prepoznaje sve tri metode — prethodno znanje iz ImageNeta je presudno.
 Zašto je ROC-AUC glavna metrika vidi se već ovdje: u trećoj epohi ResNet-18 AUC na validaciji
 je pao samo sa 0,940 na 0,926, a tačnost sa 0,867 na 0,694 — model je i dalje dobro rangirao slike,
 samo mu je prag odluke bio pomjeren.
+
+### Glavni nalaz — detektor ne generalizuje
+
+![Matrica unakrsne generalizacije](results/m3_matrica.png)
+
+| trenirano \ testirano | insight | inpainting | text2img |
+|---|---:|---:|---:|
+| insight | **0,966** | 0,511 | 0,348 |
+| inpainting | 0,651 | **0,996** | 0,989 |
+| text2img | 0,485 | 0,715 | **1,000** |
+
+ResNet-18, svaki model treniran samo na jednoj metodi (16.301 stvarnih + 16.301 lažnih).
+Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jako pada (0,35–0,72). Detektor zamjene lica na generisanim slikama ima AUC 0,348 — **ispod
+nasumičnog**: sistematski ih ocjenjuje kao stvarnije od stvarnih fotografija. Prenos radi
+samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffusion).
 
 ## Tim
 
