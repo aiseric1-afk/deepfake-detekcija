@@ -1,0 +1,16 @@
+paket slika ucitan u kes za 14 s
+trening: 42000 slika  (stvarnih 21000, laznih 21000)   metode: insight, inpainting, text2img
+validacija: 15134 slika   model: efficientnet_b0   lr: 0.0003   uredjaj: cuda
+Downloading: "https://download.pytorch.org/models/efficientnet_b0_rwightman-7f5810bc.pth" to D:\MPVI-projekat\checkpoints\torch_hub\hub\checkpoints\efficientnet_b0_rwightman-7f5810bc.pth
+  0%|          | 0.00/20.5M [00:00<?, ?B/s]  2%|▏         | 384k/20.5M [00:00<00:05, 3.60MB/s]  7%|▋         | 1.38M/20.5M [00:00<00:02, 7.41MB/s] 13%|█▎        | 2.75M/20.5M [00:00<00:01, 10.1MB/s] 20%|█▉        | 4.00M/20.5M [00:00<00:01, 10.8MB/s] 26%|██▋       | 5.38M/20.5M [00:00<00:01, 11.7MB/s] 32%|███▏      | 6.62M/20.5M [00:00<00:01, 12.1MB/s] 39%|███▊      | 7.88M/20.5M [00:00<00:01, 12.0MB/s] 45%|████▍     | 9.12M/20.5M [00:00<00:01, 11.5MB/s] 50%|█████     | 10.2M/20.5M [00:00<00:00, 11.6MB/s] 56%|█████▌    | 11.4M/20.5M [00:01<00:00, 10.8MB/s] 62%|██████▏   | 12.8M/20.5M [00:01<00:00, 11.5MB/s] 68%|██████▊   | 14.0M/20.5M [00:01<00:00, 11.8MB/s] 75%|███████▍  | 15.2M/20.5M [00:01<00:00, 10.9MB/s] 81%|████████  | 16.5M/20.5M [00:01<00:00, 11.1MB/s] 87%|████████▋ | 17.8M/20.5M [00:01<00:00, 11.6MB/s] 92%|█████████▏| 18.9M/20.5M [00:01<00:00, 10.8MB/s] 98%|█████████▊| 20.1M/20.5M [00:01<00:00, 11.0MB/s]100%|██████████| 20.5M/20.5M [00:01<00:00, 11.1MB/s]
+epoha  1  gubitak 0.3672  val AUC 0.9788  tacnost 0.9271  (344.4 s)
+epoha  2  gubitak 0.2309  val AUC 0.9898  tacnost 0.9507  (295.4 s)
+epoha  3  gubitak 0.1738  val AUC 0.9903  tacnost 0.9512  (299.5 s)
+epoha  4  gubitak 0.1365  val AUC 0.9936  tacnost 0.9569  (355.7 s)
+epoha  5  gubitak 0.1048  val AUC 0.9947  tacnost 0.9641  (308.3 s)
+epoha  6  gubitak 0.0847  val AUC 0.9957  tacnost 0.9693  (313.4 s)
+TEST insight     AUC 0.9819   tacnost 0.9380   F1 0.8814   n=6166  (vidjena u treningu)
+TEST inpainting  AUC 0.9977   tacnost 0.9763   F1 0.9765   n=9000  (vidjena u treningu)
+TEST text2img    AUC 0.9994   tacnost 0.9840   F1 0.9842   n=9000  (vidjena u treningu)
+
+upisano: results/final_efficientnet_b0.json   (trajanje 1936 s)
