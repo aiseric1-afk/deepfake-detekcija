@@ -1,0 +1,26 @@
+efficientnet_b0  original        insight 0.982  inpainting 0.998  text2img 0.999
+efficientnet_b0  JPEG 75         insight 0.793  inpainting 0.894  text2img 0.955
+efficientnet_b0  JPEG 50         insight 0.696  inpainting 0.777  text2img 0.825
+efficientnet_b0  JPEG 30         insight 0.645  inpainting 0.705  text2img 0.693
+efficientnet_b0  pola velicine   insight 0.794  inpainting 0.830  text2img 0.953
+efficientnet_b0  pola + JPEG 50  insight 0.639  inpainting 0.718  text2img 0.716
+resnet18         original        insight 0.957  inpainting 0.990  text2img 0.999
+resnet18         JPEG 75         insight 0.725  inpainting 0.861  text2img 0.943
+resnet18         JPEG 50         insight 0.683  inpainting 0.783  text2img 0.840
+resnet18         JPEG 30         insight 0.656  inpainting 0.727  text2img 0.720
+resnet18         pola velicine   insight 0.835  inpainting 0.910  text2img 0.948
+resnet18         pola + JPEG 50  insight 0.659  inpainting 0.733  text2img 0.780
+| model | uslov | insight | inpainting | text2img |
+|---|---|---:|---:|---:|
+| efficientnet_b0 | original | 0.982 | 0.998 | 0.999 |
+| efficientnet_b0 | JPEG 75 | 0.793 | 0.894 | 0.955 |
+| efficientnet_b0 | JPEG 50 | 0.696 | 0.777 | 0.825 |
+| efficientnet_b0 | JPEG 30 | 0.645 | 0.705 | 0.693 |
+| efficientnet_b0 | pola velicine | 0.794 | 0.830 | 0.953 |
+| efficientnet_b0 | pola + JPEG 50 | 0.639 | 0.718 | 0.716 |
+| resnet18 | original | 0.957 | 0.990 | 0.999 |
+| resnet18 | JPEG 75 | 0.725 | 0.861 | 0.943 |
+| resnet18 | JPEG 50 | 0.683 | 0.783 | 0.840 |
+| resnet18 | JPEG 30 | 0.656 | 0.727 | 0.720 |
+| resnet18 | pola velicine | 0.835 | 0.910 | 0.948 |
+| resnet18 | pola + JPEG 50 | 0.659 | 0.733 | 0.780 |
