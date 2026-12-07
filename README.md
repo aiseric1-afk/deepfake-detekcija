@@ -117,6 +117,16 @@ python -m src.eksperiment --ime m3_insight    --trening insight    --epohe 6 --n
 python -m src.eksperiment --ime m3_inpainting --trening inpainting --epohe 6 --n-po-klasi 16301
 python -m src.eksperiment --ime m3_text2img   --trening text2img   --epohe 6 --n-po-klasi 16301
 python -m src.matrica
+
+# 6. finalni modeli (trening na sve tri metode)
+python -m src.eksperiment --ime final_resnet18 --model resnet18 --epohe 8 --n-po-klasi 21000
+python -m src.eksperiment --ime final_efficientnet_b0 --model efficientnet_b0 --epohe 6 --n-po-klasi 21000 --batch 24
+
+# 7. trening na dvije metode, test na trecoj
+python -m src.eksperiment --ime m4_bez_insight    --trening inpainting text2img --epohe 6 --n-po-klasi 16301
+python -m src.eksperiment --ime m4_bez_inpainting --trening insight text2img    --epohe 6 --n-po-klasi 16301
+python -m src.eksperiment --ime m4_bez_text2img   --trening insight inpainting  --epohe 6 --n-po-klasi 16301
+python -m src.matrica          # dopuni grafove za M4
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -137,7 +147,7 @@ src/
   petlja.py        trening i evaluacija
   metrike.py       ROC-AUC, F1, tacnost, matrica konfuzije
   eksperiment.py   jedan eksperiment od pocetka do kraja
-  matrica.py       matrica generalizacije, krive ucenja
+  matrica.py       matrica generalizacije, krive ucenja, M4
 results/           grafovi, tabele i metrike (+ logovi/)
 ```
 
@@ -196,6 +206,29 @@ ResNet-18, svaki model treniran samo na jednoj metodi (16.301 stvarnih + 16.301 
 Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jako pada (0,35–0,72). Detektor zamjene lica na generisanim slikama ima AUC 0,348 — **ispod
 nasumičnog**: sistematski ih ocjenjuje kao stvarnije od stvarnih fotografija. Prenos radi
 samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffusion).
+
+### Dvije metode u treningu nisu bolje od najbolje jedne
+
+| Izostavljena metoda | Samo prva | Samo druga | Obje u treningu |
+|---|---:|---:|---:|
+| insight | 0,651 | 0,485 | **0,606** |
+| inpainting | 0,511 | 0,715 | **0,643** |
+| text2img | 0,348 | 0,989 | **0,948** |
+
+ROC-AUC na metodi koju model nije vidio. Rezultat s dvije metode je uvijek između dva
+pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju.
+
+![Generalizacija na izostavljenu metodu](results/m4_generalizacija.png)
+
+### Finalni model — EfficientNet-B0
+
+| Model | Parametara | insight | inpainting | text2img |
+|---|---:|---:|---:|---:|
+| ResNet-18 | 11,2 M | 0,957 | 0,990 | 0,999 |
+| **EfficientNet-B0** | 4,0 M | **0,982** | **0,998** | **0,999** |
+
+ROC-AUC na testu, trening na sve tri metode (21.000 stvarnih + 21.000 lažnih).
+EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara.
 
 ## Tim
 
