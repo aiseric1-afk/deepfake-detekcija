@@ -127,6 +127,11 @@ python -m src.eksperiment --ime m4_bez_insight    --trening inpainting text2img 
 python -m src.eksperiment --ime m4_bez_inpainting --trening insight text2img    --epohe 6 --n-po-klasi 16301
 python -m src.eksperiment --ime m4_bez_text2img   --trening insight inpainting  --epohe 6 --n-po-klasi 16301
 python -m src.matrica          # dopuni grafove za M4
+
+# 8. analize finalnih modela
+python -m src.evaluacija       # ROC krive, matrice konfuzije, Grad-CAM
+python -m src.gradcam_m3       # gledaju li detektori izmijenjeni dio slike
+python -m src.otpornost        # JPEG kompresija i smanjivanje
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -148,6 +153,10 @@ src/
   metrike.py       ROC-AUC, F1, tacnost, matrica konfuzije
   eksperiment.py   jedan eksperiment od pocetka do kraja
   matrica.py       matrica generalizacije, krive ucenja, M4
+  evaluacija.py    ROC, konfuzija, Grad-CAM finalnih modela
+  gradcam.py       Grad-CAM
+  gradcam_m3.py    paznja detektora na izmijenjenom dijelu slike
+  otpornost.py     JPEG i smanjivanje
 results/           grafovi, tabele i metrike (+ logovi/)
 ```
 
@@ -229,6 +238,35 @@ pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava general
 
 ROC-AUC na testu, trening na sve tri metode (21.000 stvarnih + 21.000 lažnih).
 EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara.
+
+Na pragu 0,5 EfficientNet-B0 označi 3,0 % stvarnih slika kao lažne i propusti 14,8 % zamjena
+lica — zamjena lica mijenja samo mali dio slike, pa je najteža.
+
+![ROC krive](results/eval_roc.png)
+
+### Na šta detektor gleda — Grad-CAM
+
+Za insight i inpainting znamo izvornu fotografiju, pa razlika lažne i izvorne pokazuje tačno
+koji je dio slike izmijenjen. Omjer = udio Grad-CAM pažnje u tom dijelu / udio njegove
+površine (1 = gleda svuda podjednako).
+
+| Detektor | Test | Omjer |
+|---|---|---:|
+| ResNet-18, samo insight | insight | 2,71 |
+| ResNet-18, samo inpainting | inpainting | 1,84 |
+| EfficientNet-B0, sve tri | insight / inpainting | **5,44 / 2,89** |
+
+![Grad-CAM](results/m5_gradcam_m3.png)
+
+### Otpornost — kompresija briše tragove
+
+| Obrada test slika | insight | inpainting | text2img |
+|---|---:|---:|---:|
+| bez obrade | 0,982 | 0,998 | 0,999 |
+| JPEG 75 | 0,793 | 0,894 | 0,955 |
+| pola veličine + JPEG 50 | 0,639 | 0,718 | 0,716 |
+
+EfficientNet-B0, bez ponovnog treniranja. Sve obrade i ResNet-18: `results/otpornost.md`.
 
 ## Tim
 
