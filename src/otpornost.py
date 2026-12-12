@@ -61,10 +61,15 @@ USLOVI = {
 }
 
 
-MODELI = {"final_efficientnet_b0": "efficientnet_b0", "final_resnet18": "resnet18"}
+# ime tezina -> (arhitektura, naziv u grafu i tabeli)
+MODELI = {
+    "final_efficientnet_b0": ("efficientnet_b0", "EfficientNet-B0"),
+    "final_resnet18": ("resnet18", "ResNet-18"),
+    "m7_efficientnet_b0_obrada": ("efficientnet_b0", "EfficientNet-B0 + obrada (M7)"),
+}
 
 
-def procijeni(ime, arh, test):
+def procijeni(ime, arh, naziv_modela, test):
     m = napravi_model(arh, pretreniran=False)
     m.load_state_dict(torch.load(CKPT_DIR / f"{ime}.pt", map_location=DEVICE))
     m = m.to(DEVICE).eval()
@@ -79,7 +84,7 @@ def procijeni(ime, arh, test):
         for d in LAZNI_DIJELOVI:
             maska = (dio == "wiki") | (dio == d)
             rez[naziv][d] = izracunaj(p[maska], y[maska])["roc_auc"]
-        print(f"{arh:16s} {naziv:15s} " +
+        print(f"{naziv_modela:30s} {naziv:15s} " +
               "  ".join(f"{d} {rez[naziv][d]:.3f}" for d in LAZNI_DIJELOVI), flush=True)
     del m
     torch.cuda.empty_cache()
@@ -88,12 +93,12 @@ def procijeni(ime, arh, test):
 
 def main():
     test = izaberi(ucitaj_indeks(), "test", LAZNI_DIJELOVI)
-    sve = {arh: procijeni(ime, arh, test) for ime, arh in MODELI.items()
+    sve = {naziv: procijeni(ime, arh, naziv, test) for ime, (arh, naziv) in MODELI.items()
            if (CKPT_DIR / f"{ime}.pt").exists()}
 
     # graf: jedan panel po modelu
     x = list(USLOVI)
-    fig, ose = plt.subplots(1, len(sve), figsize=(7 * len(sve), 4.4), squeeze=False)
+    fig, ose = plt.subplots(1, len(sve), figsize=(6.2 * len(sve), 4.4), squeeze=False)
     for ax, (arh, rez) in zip(ose[0], sve.items()):
         for d in LAZNI_DIJELOVI:
             ax.plot(x, [rez[u][d] for u in x], marker="o", lw=2, label=d)
@@ -104,7 +109,7 @@ def main():
         ax.grid(alpha=0.3)
         ax.legend(loc="lower left", fontsize=9)
         plt.setp(ax.get_xticklabels(), rotation=20, ha="right")
-    fig.suptitle("Otpornost na obradu slike (test skup, bez ponovnog treniranja)")
+    fig.suptitle("Otpornost na obradu slike (test skup)")
     fig.tight_layout()
     fig.savefig(RESULTS_DIR / "otpornost.png", dpi=150)
     plt.close(fig)

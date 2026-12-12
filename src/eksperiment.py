@@ -8,6 +8,10 @@ Primjeri:
     # red matrice M3: trening samo na insight, test na sve tri
     python -m src.eksperiment --ime m3_insight --model resnet18 --trening insight
 
+    # M7: finalni model uz nasumicnu JPEG kompresiju i smanjivanje u treningu
+    python -m src.eksperiment --ime m7_efficientnet_b0_obrada --model efficientnet_b0 \
+        --epohe 6 --n-po-klasi 21000 --batch 24 --obrada
+
 Rezultat: results/<ime>.json  i tezine u MPVI_CKPT/<ime>.pt
 """
 import argparse
@@ -40,6 +44,8 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--amp", action="store_true",
                    help="mjesovita preciznost; ukljuciti SAMO na karticama s tenzorskim jezgrima")
+    p.add_argument("--obrada", action="store_true",
+                   help="M7: nasumicno smanjivanje i JPEG kompresija trening slika")
     a = p.parse_args()
 
     postavi_sjeme(a.seed)
@@ -60,7 +66,7 @@ def main():
     t0 = time.time()
     historija = treniraj(
         model,
-        loader(tr, a.velicina, True, a.batch, a.radnika),
+        loader(tr, a.velicina, True, a.batch, a.radnika, obrada=a.obrada),
         loader(val, a.velicina, False, a.batch, a.radnika),
         DEVICE, epohe=a.epohe, lr=lr, putanja_tezina=tezine, amp=a.amp,
     )

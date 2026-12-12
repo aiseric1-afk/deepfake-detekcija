@@ -1,5 +1,5 @@
 {
-  "efficientnet_b0": {
+  "EfficientNet-B0": {
     "original": {
       "insight": 0.9819407763105241,
       "inpainting": 0.9976706172839505,
@@ -31,7 +31,7 @@
       "text2img": 0.7156451358024691
     }
   },
-  "resnet18": {
+  "ResNet-18": {
     "original": {
       "insight": 0.9569766573295984,
       "inpainting": 0.9899660246913581,
@@ -61,6 +61,38 @@
       "insight": 0.6594822595704948,
       "inpainting": 0.7329443950617284,
       "text2img": 0.7795372839506174
+    }
+  },
+  "EfficientNet-B0 + obrada (M7)": {
+    "original": {
+      "insight": 0.9618762171535281,
+      "inpainting": 0.9908301728395061,
+      "text2img": 0.9989476543209875
+    },
+    "JPEG 75": {
+      "insight": 0.9284481125783648,
+      "inpainting": 0.9749675061728394,
+      "text2img": 0.9981368148148148
+    },
+    "JPEG 50": {
+      "insight": 0.9013251967453647,
+      "inpainting": 0.9424543209876542,
+      "text2img": 0.995706962962963
+    },
+    "JPEG 30": {
+      "insight": 0.860548486061091,
+      "inpainting": 0.9158037037037037,
+      "text2img": 0.9940726172839507
+    },
+    "pola velicine": {
+      "insight": 0.8969067627050821,
+      "inpainting": 0.960729037037037,
+      "text2img": 0.9962317283950619
+    },
+    "pola + JPEG 50": {
+      "insight": 0.8269578498065894,
+      "inpainting": 0.8932792098765431,
+      "text2img": 0.9894375802469134
     }
   }
 }

@@ -6,6 +6,7 @@ Koriste se samo redovi oznaceni kao 'zadrzano' — insight slike cija je
 pozadina u drugom skupu su izbacene da ne bi bilo curenja.
 """
 import io
+import random
 
 import numpy as np
 import pandas as pd
@@ -86,11 +87,45 @@ class SkupLica(Dataset):
         return x, self.oznake[i]
 
 
-def transformacije(velicina=224, trening=True):
-    """Slike su sacuvane kao 256x256; uzima se isjecak velicine 'velicina'."""
+class NasumicnaObrada:
+    """Faza M7: obrada kao na drustvenoj mrezi, ali NASUMICNO i samo u treningu.
+
+    Detektor iz M5 gubi tragove laziranja cim se slika smanji ili ponovo
+    kompresuje. Ako u treningu dio slika prodje kroz istu obradu, model ne
+    smije racunati na sitne tragove koje JPEG brise (Wang i sar., 2020).
+
+        smanjivanje  vjerovatnoca 0.3, faktor 0.5-1.0, pa vracanje na velicinu
+        JPEG         vjerovatnoca 0.5, kvalitet 30-95
+
+    Klasa, a ne lambda, da bi radila s vise procesa na Windowsu. Modul
+    'random' PyTorch posebno postavlja u svakom radniku, pa radnici ne
+    ponavljaju iste obrade.
+    """
+
+    def __init__(self, p_smanji=0.3, faktor=(0.5, 1.0), p_jpeg=0.5, kvalitet=(30, 95)):
+        self.p_smanji, self.faktor = p_smanji, faktor
+        self.p_jpeg, self.kvalitet = p_jpeg, kvalitet
+
+    def __call__(self, im):
+        if random.random() < self.p_smanji:
+            w, h = im.size
+            f = random.uniform(*self.faktor)
+            im = im.resize((int(w * f), int(h * f)), Image.BICUBIC).resize((w, h), Image.BICUBIC)
+        if random.random() < self.p_jpeg:
+            b = io.BytesIO()
+            im.save(b, "JPEG", quality=random.randint(*self.kvalitet))
+            b.seek(0)
+            im = Image.open(b).convert("RGB")
+        return im
+
+
+def transformacije(velicina=224, trening=True, obrada=False):
+    """Slike su sacuvane kao 256x256; uzima se isjecak velicine 'velicina'.
+    obrada=True (samo u treningu): nasumicno smanjivanje i JPEG, faza M7."""
     skala = int(round(velicina * 256 / 224))
     if trening:
         return T.Compose([
+            *([NasumicnaObrada()] if obrada else []),
             T.Resize(skala), T.RandomCrop(velicina),
             T.RandomHorizontalFlip(),          # lice ogledalno je i dalje lice
             T.ToTensor(),                       # [0, 1]; normalizacija je u modelu
@@ -98,9 +133,9 @@ def transformacije(velicina=224, trening=True):
     return T.Compose([T.Resize(skala), T.CenterCrop(velicina), T.ToTensor()])
 
 
-def loader(redovi, velicina=224, trening=True, batch=64, radnika=3):
+def loader(redovi, velicina=224, trening=True, batch=64, radnika=3, obrada=False):
     return DataLoader(
-        SkupLica(redovi, transformacije(velicina, trening)),
+        SkupLica(redovi, transformacije(velicina, trening, obrada)),
         batch_size=batch, shuffle=trening, num_workers=radnika,
         pin_memory=torch.cuda.is_available(), persistent_workers=radnika > 0,
         drop_last=trening,

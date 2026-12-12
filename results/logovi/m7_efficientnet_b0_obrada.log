@@ -1,0 +1,14 @@
+paket slika ucitan u kes za 21 s
+trening: 42000 slika  (stvarnih 21000, laznih 21000)   metode: insight, inpainting, text2img
+validacija: 15134 slika   model: efficientnet_b0   lr: 0.0003   uredjaj: cuda
+epoha  1  gubitak 0.4668  val AUC 0.9595  tacnost 0.8741  (354.8 s)
+epoha  2  gubitak 0.3593  val AUC 0.9767  tacnost 0.9201  (300.8 s)
+epoha  3  gubitak 0.3030  val AUC 0.9805  tacnost 0.9300  (301.5 s)
+epoha  4  gubitak 0.2547  val AUC 0.9868  tacnost 0.9368  (301.0 s)
+epoha  5  gubitak 0.2186  val AUC 0.9895  tacnost 0.9506  (301.0 s)
+epoha  6  gubitak 0.1909  val AUC 0.9905  tacnost 0.9541  (301.0 s)
+TEST insight     AUC 0.9619   tacnost 0.9165   F1 0.8409   n=6166  (vidjena u treningu)
+TEST inpainting  AUC 0.9908   tacnost 0.9574   F1 0.9576   n=9000  (vidjena u treningu)
+TEST text2img    AUC 0.9989   tacnost 0.9750   F1 0.9755   n=9000  (vidjena u treningu)
+
+upisano: results/m7_efficientnet_b0_obrada.json   (trajanje 1863 s)

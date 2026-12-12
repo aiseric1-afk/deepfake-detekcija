@@ -132,6 +132,10 @@ python -m src.matrica          # dopuni grafove za M4
 python -m src.evaluacija       # ROC krive, matrice konfuzije, Grad-CAM
 python -m src.gradcam_m3       # gledaju li detektori izmijenjeni dio slike
 python -m src.otpornost        # JPEG kompresija i smanjivanje
+
+# 9. trening uz nasumicnu JPEG kompresiju i smanjivanje
+python -m src.eksperiment --ime m7_efficientnet_b0_obrada --model efficientnet_b0 --epohe 6 --n-po-klasi 21000 --batch 24 --obrada
+python -m src.otpornost        # poredi sva tri modela
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -267,6 +271,23 @@ površine (1 = gleda svuda podjednako).
 | pola veličine + JPEG 50 | 0,639 | 0,718 | 0,716 |
 
 EfficientNet-B0, bez ponovnog treniranja. Sve obrade i ResNet-18: `results/otpornost.md`.
+
+### Trening uz obradu slike (M7)
+
+Isti finalni model (EfficientNet-B0, 6 epoha), ali u treningu je dio slika nasumično
+smanjen (vjerovatnoća 0,3, faktor 0,5–1,0) i ponovo kompresovan (vjerovatnoća 0,5, JPEG
+kvalitet 30–95). Test slike su iste kao u testu otpornosti.
+
+| Obrada test slika | bez obrade u treningu | **s obradom u treningu (M7)** |
+|---|---|---|
+| bez obrade | 0,982 / 0,998 / 0,999 | **0,962 / 0,991 / 0,999** |
+| JPEG 75 | 0,793 / 0,894 / 0,955 | **0,928 / 0,975 / 0,998** |
+| JPEG 50 | 0,696 / 0,777 / 0,825 | **0,901 / 0,942 / 0,996** |
+| pola veličine + JPEG 50 | 0,639 / 0,718 / 0,716 | **0,827 / 0,893 / 0,989** |
+
+ROC-AUC insight / inpainting / text2img.
+
+![Otpornost](results/otpornost.png)
 
 ## Tim
 
