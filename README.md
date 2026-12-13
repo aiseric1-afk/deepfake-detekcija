@@ -136,6 +136,9 @@ python -m src.otpornost        # JPEG kompresija i smanjivanje
 # 9. trening uz nasumicnu JPEG kompresiju i smanjivanje
 python -m src.eksperiment --ime m7_efficientnet_b0_obrada --model efficientnet_b0 --epohe 6 --n-po-klasi 21000 --batch 24 --obrada
 python -m src.otpornost        # poredi sva tri modela
+
+# 10. demo aplikacija (otvoriti adresu koju ispise, obicno http://127.0.0.1:7860)
+python -m app.demo
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -146,6 +149,9 @@ karticama mješovita preciznost je **sporija** — tamo `--amp` izostaviti.
 ```
 README.md
 requirements.txt
+app/
+  demo.py          Gradio aplikacija
+  primjeri/        slike iz test skupa za demo
 src/
   config.py        putanje, uredjaj, sjeme
   analiza_m1.py    analiza skupa: format, crno-bijele, perceptualni hes
@@ -288,6 +294,13 @@ kvalitet 30–95). Test slike su iste kao u testu otpornosti.
 ROC-AUC insight / inpainting / text2img.
 
 ![Otpornost](results/otpornost.png)
+
+### Demo
+
+![Demo aplikacija](results/demo.png)
+
+`python -m app.demo` — ocjena stvarno / lažno, Grad-CAM mapa i upozorenje da ocjena za
+nepoznate generatore nije pouzdana.
 
 ## Tim
 
