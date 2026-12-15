@@ -17,6 +17,9 @@ Projekat iz predmeta *Metode i primjena vještačke inteligencije*, ETF Sarajevo
 - [Upotreba](#upotreba)
 - [Struktura projekta](#struktura-projekta)
 - [Rezultati](#rezultati)
+- [Zaključak i budući koraci](#zaključak-i-budući-koraci)
+- [Etička pitanja](#etička-pitanja)
+- [Literatura](#literatura)
 - [Tim](#tim)
 - [Licenca](#licenca)
 
@@ -139,6 +142,9 @@ python -m src.otpornost        # poredi sva tri modela
 
 # 10. demo aplikacija (otvoriti adresu koju ispise, obicno http://127.0.0.1:7860)
 python -m app.demo
+
+# 11. izvjestaj u Wordu iz docs/IZVJESTAJ.md (treba python-docx)
+python docs/napravi_docx.py
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -152,6 +158,9 @@ requirements.txt
 app/
   demo.py          Gradio aplikacija
   primjeri/        slike iz test skupa za demo
+docs/
+  IZVJESTAJ.md     izvjestaj (izvor), IZVJESTAJ.pdf
+  napravi_docx.py  izvjestaj u Wordu
 src/
   config.py        putanje, uredjaj, sjeme
   analiza_m1.py    analiza skupa: format, crno-bijele, perceptualni hes
@@ -301,6 +310,56 @@ ROC-AUC insight / inpainting / text2img.
 
 `python -m app.demo` — ocjena stvarno / lažno, Grad-CAM mapa i upozorenje da ocjena za
 nepoznate generatore nije pouzdana.
+
+## Zaključak i budući koraci
+
+- **Na poznatim metodama detektor radi dobro:** finalni model EfficientNet-B0 ima na testu AUC
+  0,982 / 0,998 / 0,999 (zamjena lica / inpainting / generisano).
+- **Na nepoznatim metodama uglavnom jako pada:** detektor treniran na jednoj metodi na drugoj
+  ima AUC 0,35–0,72; prenos radi samo unutar porodice Stable Diffusion (inpainting → text2img
+  0,989).
+- **Dvije metode u treningu nisu bolje od najbolje jedne:** na trećoj metodi rezultat ostaje
+  između rezultata dva pojedinačna detektora (0,606 / 0,643 / 0,948).
+- **Bez obrade u treningu detektor nije otporan:** uz pola veličine i JPEG 50 AUC pada na
+  0,64–0,72. Trening uz nasumičnu obradu (M7) to podiže na 0,83–0,99, uz mali gubitak na
+  neobrađenim slikama (zamjena lica 0,982 → 0,962).
+- **Skup je imao tri prečice** (format 512 × 512, razvlačenje, dijeljene pozadine kod 75 %
+  insight slika) koje bi bez pripreme rezultate učinile boljim nego što jesu.
+
+Glavna poruka: **visok rezultat na testu ne znači da detektor radi u praksi.** Detektor treba
+testirati na metodama koje nije vidio i na obrađenim slikama.
+
+**Budući koraci:** izrezivanje lica detektorom lica prije klasifikacije; test otpornosti na
+obrade koje model nije vidio u treningu; provjera pomaže li trening uz obradu i na nepoznatim
+metodama; opšte osobine iz velikih modela (npr. CLIP) umjesto dotreniranja; detekcija anomalija
+(model naučen samo na stvarnim licima, npr. autoenkoder ili Deep SVDD, koji sumnjivim označava
+sve što od njih odstupa); few-shot prilagođavanje novoj metodi s malo primjera; test na slikama
+iz novijih generatora.
+
+## Etička pitanja
+
+Deepfake lica se koriste za lažne profile, prevare i dezinformacije, i zato se detektori prave.
+Detektor ipak može dati lažnu sigurnost: na nepoznatoj metodi može pasti i ispod nasumičnog
+(0,348), pa ocjena „stvarno" nije dokaz da je slika stvarna, i demo to navodi uz svaku ocjenu.
+Ista analiza koja pokazuje šta detektor hvata može pomoći i pri pravljenju boljih lažnih slika.
+Stvarne slike u skupu su fotografije poznatih osoba iz IMDB-WIKI, bez njihovog pristanka za ovu
+namjenu, a demografski sastav skupa nismo provjerili, pa detektor može raditi lošije za neke
+grupe. Skup koristimo samo za istraživanje i ne pravimo nove lažne slike.
+
+## Literatura
+
+1. A. Rössler i sar., *FaceForensics++: Learning to Detect Manipulated Facial Images*, ICCV 2019.
+2. L. Li i sar., *Face X-ray for More General Face Forgery Detection*, CVPR 2020.
+3. S.-Y. Wang i sar., *CNN-generated images are surprisingly easy to spot... for now*, CVPR 2020.
+4. U. Ojha, Y. Li, Y. J. Lee, *Towards Universal Fake Image Detectors that Generalize Across
+   Generative Models*, CVPR 2023.
+5. *Robustness and Generalizability of Deepfake Detection: A Study with Diffusion Models*,
+   arXiv 2309.02218, 2023. Skup: Hugging Face, `OpenRL/DeepFakeFace`.
+6. K. He i sar., *Deep Residual Learning for Image Recognition*, CVPR 2016.
+7. M. Tan, Q. V. Le, *EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks*,
+   ICML 2019.
+8. R. R. Selvaraju i sar., *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based
+   Localization*, ICCV 2017.
 
 ## Tim
 
