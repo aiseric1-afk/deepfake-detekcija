@@ -8,3 +8,4 @@ pillow>=10.0
 tqdm>=4.66
 gradio>=5.0          # demo aplikacija
 python-docx>=1.1     # samo za docs/napravi_docx.py
+pyarrow>=15.0        # citanje GAN skupa (parquet), samo za src/gan_priprema.py

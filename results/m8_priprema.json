@@ -1,0 +1,32 @@
+{
+  "skup": "TheKernel01/140k-Real-and-Fake-Faces (test + validation)",
+  "slika": 40000,
+  "po_splitu": {
+    "test": {
+      "ffhq": 10000,
+      "stylegan": 10000
+    },
+    "trening": {
+      "ffhq": 8000,
+      "stylegan": 8000
+    },
+    "validacija": {
+      "ffhq": 2000,
+      "stylegan": 2000
+    }
+  },
+  "format_po_klasi": {
+    "ffhq": {
+      "JPEG 256x256 q0=2 tabela=2 poduzork=2": 20000
+    },
+    "stylegan": {
+      "JPEG 256x256 q0=2 tabela=2 poduzork=2": 20000
+    }
+  },
+  "prosjecno_bajtova": {
+    "ffhq": 28930,
+    "stylegan": 28387
+  },
+  "ponovljene_izmedju_splitova": 0,
+  "paket_gb": 1.146
+}
