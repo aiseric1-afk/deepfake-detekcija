@@ -1,0 +1,13 @@
+GAN test: 20000 slika (FFHQ 10000, StyleGAN 10000)
+M2 mali CNN                      AUC GAN 0.531   odziv StyleGAN 0.937   lazni alarmi FFHQ 0.939   (vidjene metode 0.614)
+M2 ResNet-18                     AUC GAN 0.591   odziv StyleGAN 0.250   lazni alarmi FFHQ 0.144   (vidjene metode 0.975)
+M3 samo insight                  AUC GAN 0.491   odziv StyleGAN 0.004   lazni alarmi FFHQ 0.006   (vidjene metode 0.966)
+M3 samo inpainting               AUC GAN 0.623   odziv StyleGAN 0.416   lazni alarmi FFHQ 0.247   (vidjene metode 0.996)
+M3 samo text2img                 AUC GAN 0.554   odziv StyleGAN 0.481   lazni alarmi FFHQ 0.395   (vidjene metode 1.000)
+M4 inpainting + text2img         AUC GAN 0.619   odziv StyleGAN 0.601   lazni alarmi FFHQ 0.425   (vidjene metode 0.996)
+M4 insight + text2img            AUC GAN 0.585   odziv StyleGAN 0.387   lazni alarmi FFHQ 0.264   (vidjene metode 0.976)
+M4 insight + inpainting          AUC GAN 0.571   odziv StyleGAN 0.200   lazni alarmi FFHQ 0.131   (vidjene metode 0.967)
+finalni ResNet-18                AUC GAN 0.624   odziv StyleGAN 0.391   lazni alarmi FFHQ 0.223   (vidjene metode 0.982)
+finalni EfficientNet-B0          AUC GAN 0.620   odziv StyleGAN 0.254   lazni alarmi FFHQ 0.125   (vidjene metode 0.993)
+EfficientNet-B0 uz obradu (M7)   AUC GAN 0.559   odziv StyleGAN 0.312   lazni alarmi FFHQ 0.220   (vidjene metode 0.984)
+upisano: results/m8_gan_test.json, m8_gan_test.md, m8_gan.png

@@ -1,0 +1,257 @@
+{
+  "m2_mali_cnn": {
+    "naziv": "M2 mali CNN",
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.53095267,
+    "odziv_stylegan": 0.9369,
+    "lazni_alarmi_ffhq": 0.9387,
+    "auc_vidjene": 0.6141043538403016,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.4991,
+      "f1": 0.6516205313673669,
+      "preciznost": 0.4995201535508637,
+      "odziv": 0.9369,
+      "roc_auc": 0.53095267,
+      "tn": 613,
+      "fp": 9387,
+      "fn": 631,
+      "tp": 9369
+    }
+  },
+  "m2_resnet18": {
+    "naziv": "M2 ResNet-18",
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.5913211549999999,
+    "odziv_stylegan": 0.2501,
+    "lazni_alarmi_ffhq": 0.1443,
+    "auc_vidjene": 0.9748443144270054,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5529,
+      "f1": 0.3587205966724039,
+      "preciznost": 0.6341277890466531,
+      "odziv": 0.2501,
+      "roc_auc": 0.5913211549999999,
+      "tn": 8557,
+      "fp": 1443,
+      "fn": 7499,
+      "tp": 2501
+    }
+  },
+  "m3_insight": {
+    "naziv": "M3 samo insight",
+    "trening": [
+      "insight"
+    ],
+    "auc_gan": 0.49069086000000006,
+    "odziv_stylegan": 0.0039,
+    "lazni_alarmi_ffhq": 0.0061,
+    "auc_vidjene": 0.9658538748832866,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.4989,
+      "f1": 0.007722772277227723,
+      "preciznost": 0.39,
+      "odziv": 0.0039,
+      "roc_auc": 0.49069086000000006,
+      "tn": 9939,
+      "fp": 61,
+      "fn": 9961,
+      "tp": 39
+    }
+  },
+  "m3_inpainting": {
+    "naziv": "M3 samo inpainting",
+    "trening": [
+      "inpainting"
+    ],
+    "auc_gan": 0.6233817450000001,
+    "odziv_stylegan": 0.4158,
+    "lazni_alarmi_ffhq": 0.247,
+    "auc_vidjene": 0.9958057530864197,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5844,
+      "f1": 0.50012027904739,
+      "preciznost": 0.6273385636692819,
+      "odziv": 0.4158,
+      "roc_auc": 0.6233817450000001,
+      "tn": 7530,
+      "fp": 2470,
+      "fn": 5842,
+      "tp": 4158
+    }
+  },
+  "m3_text2img": {
+    "naziv": "M3 samo text2img",
+    "trening": [
+      "text2img"
+    ],
+    "auc_gan": 0.55378756,
+    "odziv_stylegan": 0.4806,
+    "lazni_alarmi_ffhq": 0.3949,
+    "auc_vidjene": 0.9997728395061728,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.54285,
+      "f1": 0.5125033324446814,
+      "preciznost": 0.5489434608794974,
+      "odziv": 0.4806,
+      "roc_auc": 0.55378756,
+      "tn": 6051,
+      "fp": 3949,
+      "fn": 5194,
+      "tp": 4806
+    }
+  },
+  "m4_bez_insight": {
+    "naziv": "M4 inpainting + text2img",
+    "trening": [
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.61889661,
+    "odziv_stylegan": 0.6007,
+    "lazni_alarmi_ffhq": 0.4251,
+    "auc_vidjene": 0.9960315308641976,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5878,
+      "f1": 0.5930496593938197,
+      "preciznost": 0.5855917332813414,
+      "odziv": 0.6007,
+      "roc_auc": 0.61889661,
+      "tn": 5749,
+      "fp": 4251,
+      "fn": 3993,
+      "tp": 6007
+    }
+  },
+  "m4_bez_inpainting": {
+    "naziv": "M4 insight + text2img",
+    "trening": [
+      "insight",
+      "text2img"
+    ],
+    "auc_gan": 0.58537529,
+    "odziv_stylegan": 0.3865,
+    "lazni_alarmi_ffhq": 0.2635,
+    "auc_vidjene": 0.9764485372222963,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5615,
+      "f1": 0.4684848484848485,
+      "preciznost": 0.5946153846153847,
+      "odziv": 0.3865,
+      "roc_auc": 0.58537529,
+      "tn": 7365,
+      "fp": 2635,
+      "fn": 6135,
+      "tp": 3865
+    }
+  },
+  "m4_bez_text2img": {
+    "naziv": "M4 insight + inpainting",
+    "trening": [
+      "insight",
+      "inpainting"
+    ],
+    "auc_gan": 0.5714537550000001,
+    "odziv_stylegan": 0.2004,
+    "lazni_alarmi_ffhq": 0.1314,
+    "auc_vidjene": 0.9674159530182442,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5345,
+      "f1": 0.3009460880012014,
+      "preciznost": 0.6039783001808319,
+      "odziv": 0.2004,
+      "roc_auc": 0.5714537550000001,
+      "tn": 8686,
+      "fp": 1314,
+      "fn": 7996,
+      "tp": 2004
+    }
+  },
+  "final_resnet18": {
+    "naziv": "finalni ResNet-18",
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.6238368249999999,
+    "odziv_stylegan": 0.3911,
+    "lazni_alarmi_ffhq": 0.2229,
+    "auc_vidjene": 0.9818586882456687,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5841,
+      "f1": 0.484634448574969,
+      "preciznost": 0.636970684039088,
+      "odziv": 0.3911,
+      "roc_auc": 0.6238368249999999,
+      "tn": 7771,
+      "fp": 2229,
+      "fn": 6089,
+      "tp": 3911
+    }
+  },
+  "final_efficientnet_b0": {
+    "naziv": "finalni EfficientNet-B0",
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.620020305,
+    "odziv_stylegan": 0.2539,
+    "lazni_alarmi_ffhq": 0.1252,
+    "auc_vidjene": 0.99300627523108,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.56435,
+      "f1": 0.3682111522007106,
+      "preciznost": 0.669744130836191,
+      "odziv": 0.2539,
+      "roc_auc": 0.620020305,
+      "tn": 8748,
+      "fp": 1252,
+      "fn": 7461,
+      "tp": 2539
+    }
+  },
+  "m7_efficientnet_b0_obrada": {
+    "naziv": "EfficientNet-B0 uz obradu (M7)",
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "auc_gan": 0.5593149749999999,
+    "odziv_stylegan": 0.3124,
+    "lazni_alarmi_ffhq": 0.22,
+    "auc_vidjene": 0.983884742361142,
+    "metrike": {
+      "n": 20000,
+      "tacnost": 0.5462,
+      "f1": 0.40772644218219783,
+      "preciznost": 0.5867768595041323,
+      "odziv": 0.3124,
+      "roc_auc": 0.5593149749999999,
+      "tn": 7800,
+      "fp": 2200,
+      "fn": 6876,
+      "tp": 3124
+    }
+  }
+}
