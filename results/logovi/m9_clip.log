@@ -1,0 +1,65 @@
+racunam CLIP osobine za 80166 slika
+[transformers] CLIPVisionModelWithProjection LOAD REPORT from: $MPVI_CKPT\clip-vit-large-patch14
+Key                                                          | Status     |  | 
+-------------------------------------------------------------+------------+--+-
+text_model.encoder.layers.{0...11}.self_attn.v_proj.weight   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.weight | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.weight   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.weight        | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.bias   | UNEXPECTED |  | 
+logit_scale                                                  | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.v_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.weight   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.weight        | UNEXPECTED |  | 
+text_model.final_layer_norm.bias                             | UNEXPECTED |  | 
+text_projection.weight                                       | UNEXPECTED |  | 
+text_model.embeddings.position_embedding.weight              | UNEXPECTED |  | 
+text_model.final_layer_norm.weight                           | UNEXPECTED |  | 
+text_model.embeddings.token_embedding.weight                 | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  osobine 0/80166  (29 s)
+  osobine 4800/80166  (485 s)
+  osobine 9600/80166  (906 s)
+  osobine 14400/80166  (1313 s)
+  osobine 19200/80166  (1719 s)
+  osobine 24000/80166  (2124 s)
+  osobine 28800/80166  (2530 s)
+  osobine 33600/80166  (2936 s)
+  osobine 38400/80166  (3343 s)
+  osobine 43200/80166  (3749 s)
+  osobine 48000/80166  (4162 s)
+  osobine 52800/80166  (4568 s)
+  osobine 57600/80166  (4974 s)
+  osobine 62400/80166  (5377 s)
+  osobine 67200/80166  (5777 s)
+  osobine 72000/80166  (6177 s)
+  osobine 76800/80166  (6578 s)
+gotovo za 6885 s
+insight        C=10.0   insight 0.935  inpainting 0.914  text2img 0.721  stylegan 0.714
+inpainting     C=100.0  insight 0.888  inpainting 0.976  text2img 0.942  stylegan 0.700
+text2img       C=10.0   insight 0.734  inpainting 0.834  text2img 0.999  stylegan 0.636
+sve tri nase   C=10.0   insight 0.914  inpainting 0.967  text2img 0.989  stylegan 0.722
+samo StyleGAN  C=100.0  insight 0.691  inpainting 0.685  text2img 0.681  stylegan 0.997
+upisano: results/m9_clip.json, m9_clip.md, m9_clip_matrica.png
+
+# ponovo pokrenuto 19.12. 04:03: dodani scenariji 'bez jedne metode' (osobine iz clip_osobine.npz)
+osobine ucitane iz clip_osobine.npz
+insight        C=10.0   insight 0.935  inpainting 0.914  text2img 0.721  stylegan 0.714
+inpainting     C=100.0  insight 0.888  inpainting 0.976  text2img 0.942  stylegan 0.700
+text2img       C=10.0   insight 0.734  inpainting 0.834  text2img 0.999  stylegan 0.636
+bez insight    C=10.0   insight 0.872  inpainting 0.968  text2img 0.994  stylegan 0.682
+bez inpainting C=10.0   insight 0.914  inpainting 0.940  text2img 0.992  stylegan 0.730
+bez text2img   C=10.0   insight 0.925  inpainting 0.969  text2img 0.900  stylegan 0.720
+sve tri nase   C=10.0   insight 0.914  inpainting 0.967  text2img 0.989  stylegan 0.722
+samo StyleGAN  C=100.0  insight 0.691  inpainting 0.685  text2img 0.681  stylegan 0.997
+upisano: results/m9_clip.json, m9_clip.md, m9_clip_matrica.png

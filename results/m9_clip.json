@@ -1,0 +1,119 @@
+{
+  "insight": {
+    "trening": [
+      "insight"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9357208888888889,
+    "test": {
+      "insight": 0.9349693210617581,
+      "inpainting": 0.9139257777777777,
+      "text2img": 0.7206212345679013,
+      "stylegan": 0.71397071
+    },
+    "n_trening": 12000
+  },
+  "inpainting": {
+    "trening": [
+      "inpainting"
+    ],
+    "C": 100.0,
+    "auc_validacija": 0.9748968888888889,
+    "test": {
+      "insight": 0.8878053888221956,
+      "inpainting": 0.9760754074074073,
+      "text2img": 0.9421998024691357,
+      "stylegan": 0.69965837
+    },
+    "n_trening": 12000
+  },
+  "text2img": {
+    "trening": [
+      "text2img"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9992844444444444,
+    "test": {
+      "insight": 0.7336978791516606,
+      "inpainting": 0.8337986666666666,
+      "text2img": 0.9989015308641975,
+      "stylegan": 0.63576327
+    },
+    "n_trening": 12000
+  },
+  "bez insight": {
+    "trening": [
+      "inpainting",
+      "text2img"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9806677777777778,
+    "test": {
+      "insight": 0.8716985460851007,
+      "inpainting": 0.9680123950617283,
+      "text2img": 0.9937935308641975,
+      "stylegan": 0.68187456
+    },
+    "n_trening": 18000
+  },
+  "bez inpainting": {
+    "trening": [
+      "insight",
+      "text2img"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9548735555555554,
+    "test": {
+      "insight": 0.9141172468987594,
+      "inpainting": 0.9400024691358025,
+      "text2img": 0.9918480000000001,
+      "stylegan": 0.72983921
+    },
+    "n_trening": 18000
+  },
+  "bez text2img": {
+    "trening": [
+      "insight",
+      "inpainting"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9464351111111111,
+    "test": {
+      "insight": 0.9251992797118846,
+      "inpainting": 0.9687879999999999,
+      "text2img": 0.900445234567901,
+      "stylegan": 0.7201892
+    },
+    "n_trening": 18000
+  },
+  "sve tri nase": {
+    "trening": [
+      "insight",
+      "inpainting",
+      "text2img"
+    ],
+    "C": 10.0,
+    "auc_validacija": 0.9565823703703703,
+    "test": {
+      "insight": 0.9135056689342405,
+      "inpainting": 0.9672787160493828,
+      "text2img": 0.9886103209876543,
+      "stylegan": 0.72208667
+    },
+    "n_trening": 24000
+  },
+  "samo StyleGAN": {
+    "trening": [
+      "stylegan"
+    ],
+    "C": 100.0,
+    "auc_validacija": 0.9971933333333334,
+    "test": {
+      "insight": 0.6909786581299187,
+      "inpainting": 0.6851012839506173,
+      "text2img": 0.6807264691358024,
+      "stylegan": 0.9965499800000001
+    },
+    "n_trening": 12000
+  }
+}
