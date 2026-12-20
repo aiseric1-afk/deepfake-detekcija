@@ -4,19 +4,24 @@ Detektor stvarnih i lažnih slika lica zasnovan na dubokom učenju, s posebnim f
 pitanje koje je ključno u praksi: **prepoznaje li detektor i metode lažiranja koje tokom
 treninga nije vidio?**
 
+Projekat je složen kao **lanac (pipeline)**: svaki korak počinje problemom ili pitanjem,
+testira ga, a nalaz jednog koraka je problem koji rješava sljedeći — od pripreme podataka,
+preko otkrivenih slabosti detektora, do rješenja koja smo isprobali i onoga što su postigla.
+
 Projekat iz predmeta *Metode i primjena vještačke inteligencije*, ETF Sarajevo, 2026/2027.
 
 ## Sadržaj
 
 - [Problem](#problem)
 - [Istraživačka pitanja](#istraživačka-pitanja)
+- [Pipeline: od problema do rješenja](#pipeline-od-problema-do-rješenja)
 - [Podaci](#podaci)
 - [Metodologija](#metodologija)
 - [Plan](#plan)
 - [Instalacija](#instalacija)
 - [Upotreba](#upotreba)
 - [Struktura projekta](#struktura-projekta)
-- [Rezultati](#rezultati)
+- [Rezultati po koracima](#rezultati-po-koracima)
 - [Zaključak i budući koraci](#zaključak-i-budući-koraci)
 - [Etička pitanja](#etička-pitanja)
 - [Literatura](#literatura)
@@ -39,6 +44,34 @@ tačnost na poznatim metodama, nego i **generalizaciju na nepoznate**.
    formata?
 5. Prepoznaje li detektor lica iz potpuno nove porodice generatora (GAN), i može li se
    generalizacija popraviti?
+
+## Pipeline: od problema do rješenja
+
+![Pipeline projekta](results/pipeline.png)
+
+Narandžasto: našli smo problem. Plavo: rješenje. Sivo: pokušaj koji nije pomogao.
+
+| Korak | Problem / pitanje | Test | Nalaz | Šta smo uradili |
+|---|---|---|---|---|
+| 1. Podaci (M1) | ima li skup prečice? | analiza formata, perceptualni heš pozadina | tri prečice: format, razvlačenje, dijeljene pozadine | ujednačene slike, podjela po osobi bez curenja |
+| 2. Model (M2) | mreža od nule ili pretrenirana? | mali CNN prema ResNet-18 | 0,49–0,81 prema 0,95–1,00 | dalje samo transfer learning |
+| 3. Generalizacija (M3) | radi li na metodi koju nije vidio? | trening na jednoj metodi, test na sve tri | 0,35–0,72 → **problem 1** | traže se rješenja (koraci 4 i 8) |
+| 4. Više metoda (M4) | pomaže li druga metoda u treningu? | trening na dvije, test na trećoj | 0,606 / 0,643 / 0,948 — nije bolje od najbolje jedne | finalni model EfficientNet-B0 |
+| 5. Objašnjenje i otpornost (M5) | gleda li lice; preživi li obradu? | Grad-CAM; JPEG i smanjivanje | gleda izmijenjeni dio; uz obradu 0,64–0,72 → **problem 2** | rješenje u koraku 6 |
+| 6. Obrada u treningu (M7) | rješenje za problem 2 | isti test otpornosti | 0,64–0,72 → 0,83–0,99 | **problem 2 riješen** za obrade iz treninga |
+| 7. GAN lica (M8) | problem 1 na novoj porodici | 11 modela na 20.000 GAN lica, bez ponovnog treniranja | 0,49–0,62 | rješenja u koraku 8 |
+| 8. Rješenje (M9) | rješenje za problem 1 | (a) GAN u treningu; (b) CLIP osobine + linearni klasifikator | (a) GAN se nauči (0,9996), a izostavljena metoda ostaje 0,619 / 0,680 / 0,947; (b) CLIP: 0,872 / 0,940 / 0,900, GAN lica 0,722, poznate metode nešto niže | **problem 1 djelimično riješen** CLIP osobinama; GAN u treningu pomaže samo na GAN-u |
+| 9. Demo (M6) | — | — | — | aplikacija za jednu sliku |
+
+Cijeli lanac se pokreće i pregleda jednom komandom:
+
+```bash
+python -m src.pipeline              # svaki korak: problem, nalaz iz results/, sta dalje
+python -m src.pipeline --korak 7    # pokrene jedan korak
+python -m src.pipeline --sve        # pokrene sve korake redom
+python -m src.pipeline --komande    # samo ispise komande
+python -m src.pipeline --dijagram   # nacrta results/pipeline.png i m9_poredjenje.png
+```
 
 ## Podaci
 
@@ -182,6 +215,10 @@ python -m src.gradcam_gan        # Grad-CAM na GAN licima, prije i poslije
 #     tezine openai/clip-vit-large-patch14 (config.json, model.safetensors)
 #     u $MPVI_CKPT/clip-vit-large-patch14/
 python -m src.clip_sonda
+
+# 15. cijeli lanac: pregled svih koraka i dijagrami
+python -m src.pipeline              # svaki korak: problem, nalaz, sta dalje
+python -m src.pipeline --dijagram   # results/pipeline.png i m9_poredjenje.png
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
@@ -217,12 +254,17 @@ src/
   gan_test.py      svi modeli na GAN licima (M8)
   gradcam_gan.py   Grad-CAM na GAN licima
   clip_sonda.py    CLIP osobine + linearni klasifikator (M9)
+  pipeline.py      cijeli projekat kao lanac koraka; dijagrami
 results/           grafovi, tabele i metrike (+ logovi/)
 ```
 
-## Rezultati
+## Rezultati po koracima
 
-### Priprema podataka — tri skrivene prečice
+Svaki korak: problem, test, nalaz i šta smo uradili. Brojevi su ROC-AUC na testu, osim ako nije drugačije navedeno.
+
+### Korak 1 — Podaci: tri skrivene prečice (M1)
+
+**Problem:** Ima li skup razlike između stvarnih i lažnih slika koje nisu samo lažiranje? **Test:** format i veličina slika, crno-bijele slike, perceptualni heš pozadina.
 
 Prije bilo kakvog treniranja provjerili smo po čemu se stvarne i lažne slike razlikuju osim
 samog lažiranja. Našli smo tri prečice koje bi model mogao naučiti umjesto lažiranja:
@@ -246,7 +288,9 @@ Podjela poslije uklanjanja curenja (`results/m1_priprema.json`):
 | validacija | 4.500 | 1.634 | 4.500 | 4.500 |
 | test | 4.500 | 1.666 | 4.500 | 4.500 |
 
-### Bazni model naspram transfer learninga
+### Korak 2 — Model: od nule ili pretreniran (M2)
+
+**Problem:** Može li mala mreža naučiti razliku od nule, ili treba prethodno znanje? **Test:** mala mreža od nule i ResNet-18 s ImageNet težinama, isti podaci.
 
 | Model | insight | inpainting | text2img |
 |---|---:|---:|---:|
@@ -261,7 +305,9 @@ Zašto je ROC-AUC glavna metrika vidi se već ovdje: u trećoj epohi ResNet-18 A
 je pao samo sa 0,940 na 0,926, a tačnost sa 0,867 na 0,694 — model je i dalje dobro rangirao slike,
 samo mu je prag odluke bio pomjeren.
 
-### Glavni nalaz — detektor ne generalizuje
+### Korak 3 — Generalizacija: glavni nalaz (M3)
+
+**Problem:** Radi li detektor na metodi lažiranja koju nije vidio? **Test:** tri ResNet-18 modela, svaki treniran na jednoj metodi, test na sve tri.
 
 ![Matrica unakrsne generalizacije](results/m3_matrica.png)
 
@@ -276,7 +322,9 @@ Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jak
 nasumičnog**: sistematski ih ocjenjuje kao stvarnije od stvarnih fotografija. Prenos radi
 samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffusion).
 
-### Dvije metode u treningu nisu bolje od najbolje jedne
+### Korak 4 — Više metoda u treningu (M4) i finalni model
+
+**Problem:** Pomaže li ako detektor u treningu vidi dvije metode? **Test:** trening na dvije metode, test na trećoj; isti broj slika kao u koraku 3.
 
 | Izostavljena metoda | Samo prva | Samo druga | Obje u treningu |
 |---|---:|---:|---:|
@@ -289,7 +337,7 @@ pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava general
 
 ![Generalizacija na izostavljenu metodu](results/m4_generalizacija.png)
 
-### Finalni model — EfficientNet-B0
+#### Finalni model — EfficientNet-B0
 
 | Model | Parametara | insight | inpainting | text2img |
 |---|---:|---:|---:|---:|
@@ -304,7 +352,9 @@ lica — zamjena lica mijenja samo mali dio slike, pa je najteža.
 
 ![ROC krive](results/eval_roc.png)
 
-### Na šta detektor gleda — Grad-CAM
+### Korak 5 — Na šta detektor gleda i je li otporan (M5)
+
+**Problem:** Gleda li detektor izmijenjeni dio lica? Preživljava li obradu kakvu radi društvena mreža? **Test:** Grad-CAM s tačnom maskom izmijenjenog dijela; test slike nakon JPEG kompresije i smanjivanja.
 
 Za insight i inpainting znamo izvornu fotografiju, pa razlika lažne i izvorne pokazuje tačno
 koji je dio slike izmijenjen. Omjer = udio Grad-CAM pažnje u tom dijelu / udio njegove
@@ -318,7 +368,7 @@ površine (1 = gleda svuda podjednako).
 
 ![Grad-CAM](results/m5_gradcam_m3.png)
 
-### Otpornost — kompresija briše tragove
+#### Otpornost — kompresija briše tragove
 
 | Obrada test slika | insight | inpainting | text2img |
 |---|---:|---:|---:|
@@ -328,7 +378,9 @@ površine (1 = gleda svuda podjednako).
 
 EfficientNet-B0, bez ponovnog treniranja. Sve obrade i ResNet-18: `results/otpornost.md`.
 
-### Trening uz obradu slike (M7)
+### Korak 6 — Rješenje za otpornost: obrada slike u treningu (M7)
+
+**Problem:** Model iz koraka 5 nije otporan na obradu (0,64–0,72). **Test:** isti finalni model, ali s nasumičnom JPEG kompresijom i smanjivanjem u treningu.
 
 Isti finalni model (EfficientNet-B0, 6 epoha), ali u treningu je dio slika nasumično
 smanjen (vjerovatnoća 0,3, faktor 0,5–1,0) i ponovo kompresovan (vjerovatnoća 0,5, JPEG
@@ -345,7 +397,9 @@ ROC-AUC insight / inpainting / text2img.
 
 ![Otpornost](results/otpornost.png)
 
-### Nova porodica: GAN lica (M8)
+### Korak 7 — Nova porodica: GAN lica (M8)
+
+**Problem:** Prepoznaje li detektor lica iz generatora potpuno druge vrste? **Test:** svih 11 modela, bez ponovnog treniranja, na 10.000 FFHQ i 10.000 StyleGAN lica.
 
 Sve naše lažne slike su iz dvije porodice, zamjene lica i Stable Diffusiona. Svih 11 modela iz
 M2–M7 pustili smo, bez ponovnog treniranja, na 10.000 stvarnih lica (FFHQ) i 10.000 lica iz
@@ -368,7 +422,9 @@ kao u M3, i kod modela koji su vidjeli sve tri metode. Dio pada može biti i od 
 
 ![GAN test](results/m8_gan.png)
 
-### Rješenja za generalizaciju (M9)
+### Korak 8 — Rješenja za generalizaciju (M9)
+
+**Problem:** Koraci 3, 4 i 7: detektor ne prepoznaje metode i porodice koje nije vidio. **Test:** (a) GAN porodica u treningu; (b) CLIP osobine + linearni klasifikator.
 
 **(a) GAN porodica u treningu.** M4 ponovljen s istim postavkama, ali je u treningu i 8.000 FFHQ
 i 8.000 StyleGAN lica.
@@ -409,7 +465,11 @@ prepoznaje bolje (0,722), ali daleko od upotrebljivog. CLIP se od CNN-a razlikuj
 odjednom (mreža, predtrening, način učenja), pa ne znamo koja od njih donosi poboljšanje; svaki
 scenarij je pokrenut jednom.
 
-### Demo
+![Poređenje rješenja](results/m9_poredjenje.png)
+
+### Korak 9 — Demo (M6)
+
+**Cilj:** ocjena jedne slike s Grad-CAM mapom i upozorenjem o ograničenjima, u Gradio aplikaciji s finalnim modelom.
 
 ![Demo aplikacija](results/demo.png)
 

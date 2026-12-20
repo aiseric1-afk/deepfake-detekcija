@@ -29,6 +29,13 @@ maskom izmijenjenog dijela pokazuje da detektori naučeni na jednoj metodi gleda
 tragove, a finalni model najviše gleda samo izmijenjeno lice. Na kraju, detektor treniran bez obrade
 nije otporan na simulaciju društvene mreže: uz smanjivanje i JPEG kompresiju AUC pada na 0,64–0,72.
 Trening uz nasumičnu obradu slike to podiže na 0,83–0,99, uz mali gubitak na neobrađenim slikama.
+Na licima iz StyleGAN-a, porodice koju nijedan model nije vidio, svih 11 modela ima AUC 0,49–0,62.
+Isprobali smo dva rješenja za generalizaciju. GAN porodica u treningu nauči se skoro savršeno
+(0,9996), ali na metodi izostavljenoj iz treninga gotovo ništa ne mijenja. Opšte osobine iz modela
+CLIP s linearnim klasifikatorom na zamjeni lica i inpaintingu, kad su izostavljeni iz treninga,
+daju 0,872 i 0,940 umjesto 0,606 i 0,643, uz nešto slabiji rezultat na poznatim metodama.
+Generalizacija je time djelimično popravljena, ali ne i riješena. Rad je složen kao lanac u kojem
+nalaz svakog koraka otvara sljedeći.
 
 ## 1. Uvod
 
@@ -50,15 +57,19 @@ Ciljevi projekta su:
 - C2 — izmjeriti koliko detektor generalizuje na metode lažiranja koje nije vidio;
 - C3 — provjeriti da li trening na više metoda poboljšava generalizaciju;
 - C4 — objasniti na šta se detektor oslanja (Grad-CAM);
-- C5 — izgraditi demo aplikaciju.
+- C5 — izgraditi demo aplikaciju;
+- C6 — provjeriti detektor na potpuno drugoj porodici generatora (GAN) i isprobati rješenja
+  za slabu generalizaciju.
 
-Iz ciljeva slijede četiri istraživačka pitanja:
+Iz ciljeva slijedi pet istraživačkih pitanja:
 
 - **P1.** Koliko dobro detektor razlikuje stvarna od lažnih lica kada su u testu iste metode
   lažiranja kao u treningu?
 - **P2.** Koliko detektor gubi na metodama lažiranja koje nije vidio tokom treninga?
 - **P3.** Da li trening na više metoda smanjuje taj gubitak?
 - **P4.** Na koje dijelove slike detektor obraća pažnju?
+- **P5.** Prepoznaje li detektor lica iz potpuno nove porodice generatora (GAN), i može li se
+  generalizacija popraviti?
 
 ### 1.3 Doprinos
 
@@ -69,6 +80,9 @@ Iz ciljeva slijede četiri istraživačka pitanja:
 - Poređenje tri modela: mala mreža od nule, ResNet-18 i EfficientNet-B0.
 - Grad-CAM analiza i test otpornosti na JPEG kompresiju i smanjivanje slike, te trening uz
   nasumičnu obradu koji tu otpornost popravlja.
+- Test svih modela na licima iz StyleGAN-a, porodice koju nijedan model nije vidio, i poređenje
+  dva rješenja za generalizaciju: nova porodica u treningu i opšte osobine iz modela CLIP.
+- Cijeli rad složen kao lanac (pipeline) u kojem nalaz jednog koraka postaje problem sljedećeg.
 - Demo aplikacija i potpuno reproducibilan kod.
 
 ## 2. Srodni radovi
@@ -178,6 +192,28 @@ kompresije više od stvarnih; broj ciklusa nismo mjerili. Smanjivanje na 256 × 
 slika istim kvalitetom tu razliku smanjuju, ali je ne uklanjaju potpuno. Pozadine iznad praga od 6 bita
 nisu provjerene: na uzorku je do 6 bita 76,9 %, a do 10 bita 80,8 % slika.
 
+### 3.4 Nova porodica: GAN lica
+
+Za test na potpuno drugoj porodici generatora (E8) i za prvo rješenje (E9) koristimo dio javnog
+skupa 140k Real and Fake Faces (referenca 11): stvarna lica iz skupa FFHQ, fotografije s Flickra
+koje su Karras i sar. (2019) objavili uz StyleGAN (referenca 9), i lica generisana StyleGAN-om. Sve slike su
+256 × 256 JPEG, pa ih čuvamo bez ponovne kompresije. Uzimamo samo test i validacijski dio skupa
+(40.000 slika, 1,15 GB). Test dio je i kod nas test, a validacijski smo podijelili 80 : 20 na
+trening i validaciju (sjeme 42).
+
+Tabela: GAN skup po dijelovima
+
+| | trening | validacija | test |
+|---|---:|---:|---:|
+| `ffhq` (stvarne) | 8.000 | 2.000 | 10.000 |
+| `stylegan` | 8.000 | 2.000 | 10.000 |
+
+Kao u poglavlju 3.2, prvo smo tražili prečice. Obje klase imaju iste JPEG tabele kvantizacije i
+isto poduzorkovanje boja, prosječna veličina fajla je skoro ista (28.930 naspram 28.387 bajta), a
+nijedna slika se ne ponavlja između dijelova. Prečice preko formata nema. Stvarna lica u ovom skupu
+(FFHQ) su druge fotografije nego u DeepFakeFace (IMDB-WIKI), pa se E8 i E9 uvijek porede unutar
+istog skupa: StyleGAN lica s FFHQ licima.
+
 ## 4. Metodologija
 
 ### 4.1 Modeli
@@ -200,6 +236,13 @@ Svi modeli imaju jedan izlaz (logit); vjerovatnoća da je slika lažna je sigmoi
 Normalizacija ulaza (srednja vrijednost i standardna devijacija ImageNeta) dio je modela, pa
 model prima slike u opsegu [0, 1] — tako Grad-CAM i test otpornosti rade nad stvarnim
 pikselima.
+
+Za drugo rješenje u E9 koristimo i **CLIP ViT-L/14** (Radford i sar., 2021), model koji je
+učen na 400 miliona parova slika i teksta i nikad nije treniran da razlikuje stvarno od lažnog.
+Prateći Ojha i sar. (2023), CLIP ne dotreniravamo: iz svake slike uzimamo njegov vektor osobina
+dužine 768 (isječak 224 × 224 iz sredine slike, bez smanjivanja, da se ne izbrišu sitni tragovi)
+i na te osobine stavljamo samo linearni klasifikator, logističku regresiju. Jačinu regularizacije
+biramo po AUC-u na validaciji, između četiri vrijednosti (C = 0,1, 1, 10, 100).
 
 ### 4.2 Trening
 
@@ -247,13 +290,23 @@ Tabela: Pregled eksperimenata
 | E5 | Grad-CAM | — | P4 |
 | E6 | otpornost na JPEG i smanjivanje | — | praksa |
 | E7 | trening uz nasumičnu obradu slike | sve tri metode | praksa |
+| E8 | test na GAN licima (nova porodica) | — (modeli iz E1–E7) | P5 |
+| E9 | rješenja za generalizaciju: GAN u treningu; CLIP osobine | dvije ili tri metode + GAN | P5 |
+
+Eksperimenti nisu nezavisni: složeni su kao lanac (slika 2). Svaki korak počinje problemom ili
+pitanjem, test daje nalaz, a nalaz otvara sljedeći korak. Dva problema koja su se pojavila
+usput — slaba generalizacija (E3) i slaba otpornost na obradu (E6) — imaju svaki svoj korak s
+rješenjem (E7 i, djelimično, E9).
+
+![Rad kao lanac: problem, test i nalaz u svakom koraku. Narandžasto su koraci u kojima smo našli problem, plavo koraci s rješenjem, a sivo pokušaj koji nije pomogao.](../results/pipeline.png)
 
 U E3 i E4 svaka metoda ima isti broj slika za trening (16.301 stvarnih i 16.301 lažnih,
 koliko ima insight slika nakon uklanjanja curenja), da bi rezultati bili uporedivi.
 
 ### 4.5 Implementacija i hardver
 
-Kod je napisan u Pythonu s bibliotekom PyTorch 2.7 i torchvision 0.22. Treniranje je rađeno na
+Kod je napisan u Pythonu s bibliotekom PyTorch 2.7 i torchvision 0.22; za E9 još scikit-learn
+(logistička regresija) i Transformers (učitavanje CLIP-a). Treniranje je rađeno na
 grafičkoj kartici NVIDIA GTX 1650 SUPER (4 GB) uz 16 GB radne memorije. Skup je smješten na
 tvrdom disku koji nasumično čita samo 67 fajlova u sekundi, pa smo sve slike spakovali u
 jedan fajl od 3,34 GB koji operativni sistem nakon prvog čitanja drži u memoriji. Svi
@@ -376,7 +429,7 @@ samo pozitivne vrijednosti.
 
 ![Grad-CAM finalnog modela za četiri osobe iz testa: stvarna fotografija i njene tri lažne verzije. Zeleni naslov je tačna odluka, crveni pogrešna.](../results/eval_gradcam.png)
 
-Na slici 7 finalni model je tačan u svih 16 primjera, a kod lažnih slika pažnju usmjerava na
+Na slici 8 finalni model je tačan u svih 16 primjera, a kod lažnih slika pažnju usmjerava na
 lice. Vizuelni utisak nije dovoljan, pa smo pažnju i izmjerili.
 
 **Mjerenje pažnje.** Za insight i inpainting slike znamo izvornu fotografiju (za insight to je
@@ -488,12 +541,155 @@ slike s društvenih mreža model iz E7.
 - Rezultat je u skladu s objašnjenjem da je model koristio tragove kompresije, ali ga ne dokazuje.
 - Validacioni AUC je i u zadnjoj epohi još rastao (0,9895 → 0,9905). Duži trening nismo probali.
 
-### 5.8 Demo aplikacija
+### 5.8 Nova porodica: GAN lica (E8)
+
+Sve lažne slike iz DeepFakeFace dolaze iz dvije porodice, zamjene lica i Stable Diffusiona. U
+praksi detektor može dobiti sliku iz generatora potpuno drugačije vrste. Zato smo svih 11
+modela iz E1–E7, bez ponovnog treniranja, pustili na GAN test (poglavlje 3.4): 10.000 stvarnih
+lica iz FFHQ i 10.000 lica iz StyleGAN-a. Isti postupak pripreme kao u treningu, isti prag 0,5.
+
+Tabela: Svi modeli na GAN licima (AUC na metodama iz treninga je prosjek po metodama koje je model vidio)
+
+| Model | Trening | AUC na metodama iz treninga | AUC na GAN licima | Prepoznati StyleGAN | Lažne uzbune na FFHQ |
+|---|---|---:|---:|---:|---:|
+| mala mreža (E1) | sve tri | 0,614 | 0,531 | 93,7 % | 93,9 % |
+| ResNet-18 (E1) | sve tri | 0,975 | 0,591 | 25,0 % | 14,4 % |
+| ResNet-18 (E3) | insight | 0,966 | **0,491** | 0,4 % | 0,6 % |
+| ResNet-18 (E3) | inpainting | 0,996 | 0,623 | 41,6 % | 24,7 % |
+| ResNet-18 (E3) | text2img | 1,000 | 0,554 | 48,1 % | 39,5 % |
+| ResNet-18 (E4) | inpainting + text2img | 0,996 | 0,619 | 60,1 % | 42,5 % |
+| ResNet-18 (E4) | insight + text2img | 0,976 | 0,585 | 38,7 % | 26,4 % |
+| ResNet-18 (E4) | insight + inpainting | 0,967 | 0,571 | 20,0 % | 13,1 % |
+| ResNet-18 (E2) | sve tri | 0,982 | **0,624** | 39,1 % | 22,3 % |
+| EfficientNet-B0 (E2, finalni) | sve tri | 0,993 | 0,620 | 25,4 % | 12,5 % |
+| EfficientNet-B0 uz obradu (E7) | sve tri | 0,984 | 0,559 | 31,2 % | 22,0 % |
+
+![ROC-AUC svih modela na GAN licima, naspram AUC na metodama koje su vidjeli u treningu.](../results/m8_gan.png)
+
+**Nijedan model ne prepoznaje GAN lica.** AUC je 0,49–0,62, iako svi modeli osim male mreže na
+svojim metodama imaju 0,97–1,00. Finalni model propušta tri od četiri StyleGAN lica (prepozna
+25,4 %), a pritom označi 12,5 % stvarnih FFHQ lica kao lažna. Visok odziv male mreže (93,7 %) nije
+uspjeh: ona isto tako označi i 93,9 % stvarnih lica, pa skoro sve FFHQ slike proglašava lažnim.
+
+**Isti problem kao u E3, i kod modela koji su vidjeli sve tri metode.** Detektor zamjene lica skoro sva lica iz ovog skupa,
+i stvarna i GAN, ocijeni kao stvarna (prepozna 0,4 % StyleGAN lica) i rangira ih nasumično (AUC
+0,491). Detektori koji su vidjeli
+Stable Diffusion su nešto bolji (do 0,623), ali daleko od upotrebljivog. Trening na dvije porodice
+ne daje detektor koji prepoznaje treću, pa problem iz E3 nije vezan samo za DeepFakeFace.
+
+**Šta ovaj rezultat ne pokazuje.** FFHQ i StyleGAN su drugi skup nego onaj na kojem su modeli
+trenirani: druge stvarne fotografije, druga rezolucija izvornih slika i drugačiji JPEG. Dio pada
+može biti i od te promjene skupa, a ne samo od nove metode lažiranja; to nismo razdvojili. Zato je
+važna i kontrola u E9: model koji vidi GAN lica u treningu na istom testu dostiže 0,9996.
+
+### 5.9 Rješenja za generalizaciju (E9)
+
+E3, E4 i E8 pokazuju isti problem: detektor uči tragove metoda koje je vidio i ne prepoznaje
+nove. Isprobali smo dva rješenja. Prvo je najjednostavnije — dodati u trening još jednu, potpuno
+drugačiju porodicu i nadati se da će model naučiti nešto opštije. Drugo je pristup iz literature
+(Ojha i sar., 2023): ne učiti osobine iz naših lažnih slika, nego koristiti opšte osobine velikog
+modela i na njih staviti samo linearni klasifikator.
+
+**(a) GAN porodica u treningu.** Ponovili smo E4 (trening na dvije metode, test na trećoj) s
+istim postavkama, ali je u treningu i 8.000 FFHQ i 8.000 StyleGAN lica iz GAN treninga
+(poglavlje 3.4). Validacija sadrži i GAN validaciju, a izostavljena metoda se i dalje prvi put
+pojavljuje u testu.
+
+Tabela: Izostavljena metoda bez GAN-a u treningu (E4) i s njim (E9a), ResNet-18
+
+| Izostavljena | Trening | E4 | E9a, uz GAN | Razlika | GAN test: E4 | GAN test: E9a |
+|---|---|---:|---:|---:|---:|---:|
+| insight | inpainting + text2img | 0,606 | 0,619 | +0,013 | 0,619 | 0,9996 |
+| inpainting | insight + text2img | 0,643 | 0,680 | +0,037 | 0,585 | 0,9996 |
+| text2img | insight + inpainting | 0,948 | 0,947 | −0,001 | 0,571 | 0,9997 |
+
+**GAN porodica se nauči, ali znanje se ne prenosi.** Kad su StyleGAN lica u treningu, model ih
+prepoznaje skoro savršeno (0,9996–0,9997, prije 0,57–0,62). Na izostavljenoj metodi promjena je
+mala: +0,013 i +0,037 na zamjeni lica i inpaintingu, a na text2img nikakva. Ni ta mala poboljšanja
+ne možemo pripisati baš GAN-u: model iz E9a je vidio i više slika (48.602 naspram 32.602), a
+svaki eksperiment je pokrenut jednom. Cijena na viđenim metodama je mala (zamjena lica najviše,
+0,953 → 0,947). Dodavanje porodica u trening, dakle, rješava samo porodice koje dodamo — isti
+zaključak kao u E4, sada s tri porodice umjesto dvije.
+
+Isto smo uradili i s finalnim modelom: EfficientNet-B0 na sve tri metode plus GAN, ostalo kao u
+E2. Na našim metodama je isti kao finalni (0,983 / 0,998 / 1,000 naspram 0,982 / 0,998 / 0,999),
+a GAN lica prepoznaje s 0,9998 umjesto 0,620. Nova porodica u treningu, dakle, ne košta ništa na
+starim. Kad je porodica poznata, najjednostavnije je dodati je u trening; problem ostaje porodica
+koju još niko nije dodao.
+
+![Grad-CAM finalnog modela bez GAN-a i istog modela s GAN-om u treningu, na četiri StyleGAN i dva FFHQ lica iz testa.](../results/m8_gradcam_gan.png)
+
+Grad-CAM ne objašnjava razliku između ta dva modela. Na StyleGAN licima oba gledaju sredinu
+lica, oko nosa i usta, a ocjene su im različite: finalni model dva od četiri lica smatra
+stvarnim (0,06 i 0,10), a model s GAN-om sva četiri lažnim (1,00). Razlika je, dakle, u tome
+šta model u tom dijelu prepoznaje, a ne gdje gleda. Mape na stvarnim licima, koja model s GAN-om
+ocjenjuje sa 0,00, ne tumačimo: kad je ocjena „lažno" praktično nula, mapa je uglavnom šum.
+
+**(b) Opšte osobine iz CLIP-a.** CLIP ostaje zamrznut (poglavlje 4.1): za svaku sliku jednom
+izračunamo vektor osobina, a treniramo samo logističku regresiju na njima. Linearni klasifikator
+ne može sam naučiti sitne tragove jedne metode, nego mora koristiti razlike koje CLIP već
+prepoznaje, pa se od njega očekuje bolji prenos na nove metode. Scenariji su isti kao u E3, E4 i
+E8, s istim test skupovima, ali je trening manji: 6.000 slika po dijelu skupa (npr. za „bez
+insight" 6.000 stvarnih, 6.000 inpainting i 6.000 text2img slika, naspram 32.602 slike u E4).
+Osobine za svih 80.166 slika računale su se 1 h 55 min na GTX 1650 SUPER; klasifikatori za svih
+osam scenarija zatim se treniraju za manje od minute.
+
+Tabela: Izostavljena metoda: ResNet-18 (E4), ResNet-18 uz GAN (E9a) i CLIP (E9b)
+
+| Izostavljena | Trening | E4 | E9a, uz GAN | E9b, CLIP | E9b − E4 |
+|---|---|---:|---:|---:|---:|
+| insight | inpainting + text2img | 0,606 | 0,619 | **0,872** | +0,266 |
+| inpainting | insight + text2img | 0,643 | 0,680 | **0,940** | +0,297 |
+| text2img | insight + inpainting | 0,948 | 0,947 | 0,900 | −0,047 |
+| prosjek | | 0,732 | 0,749 | **0,904** | +0,172 |
+
+**CLIP osobine prenose znanje na metode koje model nije vidio.** Na zamjeni lica i inpaintingu,
+gdje je CNN padao, AUC raste sa 0,61 i 0,64 na 0,87 i 0,94. Na text2img je CLIP nešto slabiji
+(0,900 naspram 0,948); tu je CNN već bio dobar, jer je u treningu imao inpainting iz iste porodice
+Stable Diffusion. Isto se vidi i kad je u treningu samo jedna metoda: od šest kombinacija s
+nepoznatom metodom CLIP je bolji u pet, a prosjek raste sa 0,616 na 0,839. Detektor zamjene lica
+s CLIP osobinama više ne ocjenjuje generisana lica stvarnijim od stvarnih (0,348 → 0,721).
+
+Tabela: Trening na jednoj metodi: ResNet-18 iz E3 / CLIP (podebljano = metoda iz treninga)
+
+| Trening | insight | inpainting | text2img | GAN lica |
+|---|---:|---:|---:|---:|
+| insight | **0,966 / 0,935** | 0,511 / 0,914 | 0,348 / 0,721 | 0,491 / 0,714 |
+| inpainting | 0,651 / 0,888 | **0,996 / 0,976** | 0,989 / 0,942 | 0,623 / 0,700 |
+| text2img | 0,485 / 0,734 | 0,715 / 0,834 | **1,000 / 0,999** | 0,554 / 0,636 |
+
+![AUC na metodi koju model nije vidio u treningu: ResNet-18 (E4; za GAN finalni EfficientNet-B0), ResNet-18 uz GAN u treningu (E9a) i CLIP osobine s linearnim klasifikatorom (E9b). Isprekidana linija je nasumično pogađanje.](../results/m9_poredjenje.png)
+
+**Cijena: slabiji na poznatim metodama.** Na metodama iz treninga CLIP je slabiji od CNN-a.
+Treniran na sve tri naše metode, ima 0,914 / 0,967 / 0,989, a finalni EfficientNet-B0
+0,982 / 0,998 / 0,999; najveća razlika je na zamjeni lica (−0,068). CLIP, dakle, ne zamjenjuje
+finalni model na poznatim metodama, ali je na nepoznatim uglavnom bolji.
+
+**GAN lica: bolje, ali nedovoljno.** Treniran na sve tri naše metode, CLIP na GAN licima ima
+0,722, a svih 11 CNN modela iz E8 0,49–0,62. U obrnutom smjeru, treniran samo na StyleGAN
+licima, na našim metodama ima 0,68–0,69. Prenos između porodica je s CLIP-om bolji, ali je
+daleko od upotrebljivog. Cijela matrica sa svih osam scenarija je u `results/m9_clip_matrica.png`.
+
+**Šta ovaj rezultat ne pokazuje.** CLIP i CNN se razlikuju u više stvari odjednom: veličina i
+vrsta mreže, podaci za predtrening (400 miliona slika s tekstom naspram ImageNeta) i način
+učenja (zamrznute osobine i linearni klasifikator naspram dotreniranja cijele mreže). Ne znamo
+koja od tih razlika donosi poboljšanje. Svaki scenarij je pokrenut jednom, na jednom uzorku, pa
+za razliku od −0,047 na text2img ne znamo je li stvarna. CLIP je učen na slikama s interneta, pa
+ne možemo isključiti da je vidio fotografije slične našima, ali nikad nije učen da razlikuje
+stvarno od lažnog. Testirali smo tri metode i jedan GAN, pa nije dokazano da isto vrijedi za
+bilo koju novu metodu.
+
+Ukratko, za problem iz E3: nova porodica u treningu rješava samo tu porodicu, a CLIP osobine
+su jedino što je u našim eksperimentima prenijelo znanje na metode koje model nije vidio, uz
+cijenu na poznatim metodama. Spoj ta dva pristupa (CNN za poznate metode, CLIP za nepoznate)
+je prirodan sljedeći korak, ali ga nismo testirali.
+
+### 5.10 Demo aplikacija
 
 Aplikacija (Gradio, `app/demo.py`) koristi finalni model EfficientNet-B0. Prima sliku lica,
 priprema je istim postupkom kao u treningu i prikazuje ocjenu „stvarno / lažno" s
 vjerovatnoćom i Grad-CAM mapu. Primjeri u aplikaciji su iz test skupa, koji model nije vidio.
-Uz svaku ocjenu aplikacija navodi ograničenje utvrđeno u E3: za slike iz drugih generatora
+Uz svaku ocjenu aplikacija navodi ograničenje utvrđeno u E3 i E8: za slike iz drugih generatora
 ocjena nije pouzdana.
 
 ![Demo aplikacija: inpainting slika iz testa ocijenjena je kao lažna s vjerovatnoćom 99 %, a Grad-CAM pokazuje izmijenjeno lice.](../results/demo.png)
@@ -535,6 +731,12 @@ donosi li gledanje lica bolju generalizaciju. Za stvarnu generalizaciju vjerovat
 drugačiji pristup — npr. traženje granice
 uklapanja lica, kao u radu Face X-ray, ili opšte osobine iz velikih modela, kao kod Ojha i sar.
 
+Drugi od ta dva pristupa isprobali smo u E9. CLIP osobine s linearnim klasifikatorom na
+nepoznatim metodama su znatno bolje od CNN-a (poglavlje 5.9). To je u skladu s gornjim
+objašnjenjem: linearni klasifikator na zamrznutim osobinama ne može naučiti otisak jednog alata,
+pa mora koristiti opštije razlike. Ni to nije dokaz, jer se CLIP od CNN-a razlikuje u više
+stvari odjednom.
+
 ### 6.2 Šta nije uspjelo i šta smo naučili
 
 - **Mala mreža od nule** nije naučila skoro ništa. Mogući razlozi su premala rezolucija (128 × 128
@@ -543,6 +745,10 @@ uklapanja lica, kao u radu Face X-ray, ili opšte osobine iz velikih modela, kao
 - **Pretpostavka da je trening spor zbog tvrdog diska bila je pogrešna.** Pakovanje slika u
   jedan fajl je pomoglo pri učitavanju, ali je mjerenje pokazalo da je pravo usko grlo bila
   mješovita preciznost, koja je na kartici bez tenzorskih jezgara skoro četiri puta sporija.
+- **Treća porodica u treningu nije donijela opštije znanje.** Očekivali smo da će model, kad
+  uz zamjenu lica i Stable Diffusion vidi i GAN, naučiti nešto zajedničko svim lažnim slikama.
+  GAN je naučio skoro savršeno, ali na izostavljenoj metodi promjena je bila mala ili nikakva
+  (poglavlje 5.9). Više porodica u treningu, bar u ovom obimu, ne zamjenjuje drugačiji pristup.
 - **Skup koji izgleda ispravno nije bio ispravan.** Bez analize iz poglavlja 3 rezultati bi
   vjerovatno bili precijenjeni, a da se to ne bi vidjelo na testu. Koliko, nismo mjerili.
 
@@ -562,6 +768,11 @@ uklapanja lica, kao u radu Face X-ray, ili opšte osobine iz velikih modela, kao
 - Objašnjenja zašto generalizacija pada su hipoteze potkrijepljene Grad-CAM mapama, ali nisu
   dokazana kontrolisanim eksperimentom.
 - Svaki eksperiment je pokrenut jednom (jedno sjeme), pa nemamo procjenu varijabilnosti.
+- CLIP sonda je trenirana na manjem uzorku od CNN modela (6.000 slika po dijelu skupa) i od njih
+  se razlikuje u više stvari odjednom (mreža, predtrening, način učenja); doprinos svake razlike
+  nismo razdvojili. CLIP nije dotreniran, a spoj CLIP-a i CNN-a nije testiran.
+- Nova porodica je samo jedan GAN (StyleGAN) iz jednog skupa, a stvarna lica u tom skupu nisu ista
+  kao u DeepFakeFace, pa pad u E8 može biti dijelom i od promjene skupa.
 
 ### 6.4 Etička pitanja
 
@@ -574,12 +785,14 @@ detektori uopšte prave. I sam rad na detekciji ipak otvara nekoliko pitanja.
 - **Lažna sigurnost.** Detektor koji na poznatim metodama ima AUC blizu 1 na nepoznatoj metodi
   može pasti i ispod nasumičnog (E3, 0,348). Ocjena „stvarno" zato ne znači da je slika stvarna
   i ne smije se koristiti kao dokaz. Demo aplikacija uz svaku ocjenu navodi to ograničenje
-  (poglavlje 5.8).
+  (poglavlje 5.10).
 - **Podaci i pristanak.** Stvarne slike u DeepFakeFace su iz skupa IMDB-WIKI, odnosno
   fotografije poznatih osoba s IMDb-a i Wikipedije, a lažne slike su napravljene od njih. Te
   osobe nisu dale pristanak da se njihova lica koriste za lažne slike ni za trening detektora.
   Skup koristimo samo za istraživanje: ne pravimo nove lažne slike, a u repozitoriju su samo
-  primjeri iz javnog skupa.
+  primjeri iz javnog skupa. Stvarna lica za GAN test su iz FFHQ, fotografije s Flickra objavljene
+  pod licencama koje dozvoljavaju nekomercijalnu upotrebu (skup FFHQ: CC BY-NC-SA 4.0); ni te
+  osobe nisu dale pristanak upravo za trening detektora.
 - **Pristrasnost.** Demografski sastav skupa (pol, starost, boja kože) nismo provjerili.
   Poznate osobe nisu reprezentativan uzorak ljudi, pa detektor može raditi lošije za neke
   grupe; to nismo mjerili.
@@ -598,7 +811,8 @@ samo između metoda iz iste porodice generatora (inpainting → text2img, 0,989)
 **P3 — više metoda u treningu.** Ne pomaže onoliko koliko smo očekivali. Model treniran na dvije
 metode na trećoj ima AUC između rezultata dva pojedinačna detektora (0,606 na zamjeni lica,
 0,643 na inpaintingu, 0,948 na generisanim licima) i ni u jednom slučaju ne nadmašuje
-najbolji od njih. Miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju.
+najbolji od njih. Miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju. Ni treća
+porodica u treningu (GAN, E9a) to ne mijenja.
 
 **P4 — na šta detektor gleda.** Detektor zamjene lica gleda zalijepljeno lice, inpainting
 detektor izmijenjeni dio gleda manje izraženo, a finalni model, koji je vidio sve
@@ -609,6 +823,16 @@ finalnog modela pada sa 0,98–1,00 na 0,64–0,72. Trening uz nasumičnu obradu
 0,83–0,99, uz mali gubitak na neobrađenim slikama (zamjena lica 0,982 → 0,962). Generalizaciju
 na nepoznate metode taj eksperiment nije mjerio.
 
+**P5 — nova porodica i rješenja.** Nijedan model ne prepoznaje lica iz StyleGAN-a (AUC
+0,49–0,62), pa problem iz P2 nije vezan samo za jedan skup; dio pada može biti i od promjene
+skupa. Dodavanje GAN porodice u trening tu porodicu riješi (0,9996), bez cijene na starim
+metodama, ali na metodi izostavljenoj iz treninga gotovo ništa ne mijenja (+0,013, +0,037,
+−0,001). Opšte osobine iz CLIP-a s linearnim klasifikatorom jedino su što je u našim eksperimentima
+prenijelo znanje na nepoznate metode: 0,872 i 0,940 umjesto 0,606 i 0,643 na zamjeni lica i inpaintingu, a na GAN
+licima 0,722 umjesto najviše 0,624. Cijena je slabiji rezultat na poznatim metodama (zamjena lica
+0,914 naspram 0,982), a na text2img je CLIP nešto slabiji od CNN-a (0,900 naspram 0,948).
+Generalizacija je, dakle, djelimično popravljena, ne riješena.
+
 Glavna poruka rada je da **visok rezultat na testu ne znači da detektor radi u praksi**.
 Detektor treba testirati na metodama koje nije vidio i na obrađenim slikama — inače daje
 lažnu sigurnost. Isto važi i za podatke: skup koji izgleda ispravno imao je tri prečice koje bi
@@ -616,8 +840,9 @@ rezultate mogle učiniti boljim nego što jesu.
 
 **Budući rad.** Izrezivanje lica detektorom lica prije klasifikacije, kako bi model gledao
 samo lice; test otpornosti na obrade koje model nije vidio u treningu; provjera da li trening
-uz obradu pomaže i na nepoznatim metodama; opšte osobine iz velikih modela (npr. CLIP) umjesto
-dotreniranja; detekcija anomalija, odnosno model naučen samo na stvarnim licima (npr. autoenkoder
+uz obradu pomaže i na nepoznatim metodama; spoj finalnog CNN-a i CLIP osobina, tako da svaki
+pokrije ono u čemu je bolji; dotreniranje CLIP-a umjesto samo linearnog klasifikatora; ponavljanje
+E9 s više sjemena; detekcija anomalija, odnosno model naučen samo na stvarnim licima (npr. autoenkoder
 ili Deep SVDD) koji sumnjivim označava sve što od njih odstupa, pa ne zavisi od toga koje je
 metode lažiranja vidio; few-shot prilagođavanje, tj. dotreniranje detektora na novoj metodi sa
 svega nekoliko desetina primjera; test na slikama iz novijih generatora.
@@ -636,6 +861,12 @@ svega nekoliko desetina primjera; test na slikama iz novijih generatora.
    Networks*, ICML 2019.
 8. R. R. Selvaraju i sar., *Grad-CAM: Visual Explanations from Deep Networks via
    Gradient-based Localization*, ICCV 2017.
+9. T. Karras, S. Laine, T. Aila, *A Style-Based Generator Architecture for Generative
+   Adversarial Networks*, CVPR 2019. Uz rad je objavljen skup FFHQ.
+10. A. Radford i sar., *Learning Transferable Visual Models From Natural Language Supervision*,
+    ICML 2021. Težine: Hugging Face, `openai/clip-vit-large-patch14`.
+11. *140k Real and Fake Faces*, Kaggle (`xhlulu/140k-real-and-fake-faces`); korištena kopija:
+    Hugging Face, `TheKernel01/140k-Real-and-Fake-Faces`.
 
 <!-- pagebreak -->
 
@@ -676,8 +907,26 @@ python -m src.evaluacija
 python -m src.gradcam_m3          # omjer paznje na izmijenjenom dijelu
 python -m src.otpornost
 
+# E8 (podaci: test i validation dio skupa 140k Real and Fake Faces u $MPVI_DATA/gan140k/raw/)
+python -m src.gan_priprema        # provjera formata, podjela, paket
+python -m src.gan_test            # svi modeli na GAN licima
+
+# E9 (a) GAN porodica u treningu
+python -m src.eksperiment --ime m9_bez_insight_gan    --trening inpainting text2img --epohe 6 --n-po-klasi 16301 --gan
+python -m src.eksperiment --ime m9_bez_inpainting_gan --trening insight text2img    --epohe 6 --n-po-klasi 16301 --gan
+python -m src.eksperiment --ime m9_bez_text2img_gan   --trening insight inpainting  --epohe 6 --n-po-klasi 16301 --gan
+python -m src.eksperiment --ime m9_efficientnet_b0_gan --model efficientnet_b0 --epohe 6 --n-po-klasi 21000 --batch 24 --gan
+python -m src.gradcam_gan         # Grad-CAM na GAN licima
+
+# E9 (b) CLIP osobine + linearni klasifikator (tezine u $MPVI_CKPT/clip-vit-large-patch14/)
+python -m src.clip_sonda
+
 # demo
 python -m app.demo
+
+# pregled cijelog lanca: problem, nalaz i sljedeci korak za svaki eksperiment
+python -m src.pipeline
+python -m src.pipeline --dijagram   # slike pipeline.png i m9_poredjenje.png
 ```
 
 Oba modela iz E1 trenirana su s mješovitom preciznošću (`--amp`), prije nego što smo izmjerili da je na našoj kartici sporija; svi ostali eksperimenti su u FP32.
