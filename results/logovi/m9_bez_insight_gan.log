@@ -1,0 +1,15 @@
+paket slika ucitan u kes za 10 s
+trening: 48602 slika  (stvarnih 24301, laznih 24301)   metode: inpainting, text2img, stylegan
+validacija: 17500 slika   model: resnet18   lr: 0.0003   uredjaj: cuda
+epoha  1  gubitak 0.3279  val AUC 0.9669  tacnost 0.9046  (259.4 s)
+epoha  2  gubitak 0.1973  val AUC 0.9686  tacnost 0.9076  (248.0 s)
+epoha  3  gubitak 0.1399  val AUC 0.9585  tacnost 0.8006  (288.4 s)
+epoha  4  gubitak 0.0926  val AUC 0.9871  tacnost 0.9066  (265.7 s)
+epoha  5  gubitak 0.0560  val AUC 0.9909  tacnost 0.9337  (237.8 s)
+epoha  6  gubitak 0.0348  val AUC 0.9972  tacnost 0.9749  (227.2 s)
+TEST insight     AUC 0.6193   tacnost 0.7232   F1 0.1123   n=6166  (NEVIDJENA)
+TEST inpainting  AUC 0.9935   tacnost 0.9606   F1 0.9603   n=9000  (vidjena u treningu)
+TEST text2img    AUC 0.9988   tacnost 0.9801   F1 0.9804   n=9000  (vidjena u treningu)
+TEST stylegan    AUC 0.9996   tacnost 0.9907   F1 0.9907   n=20000  (vidjena u treningu)
+
+upisano: results/m9_bez_insight_gan.json   (trajanje 1571 s)
