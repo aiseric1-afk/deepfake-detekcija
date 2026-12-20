@@ -12,19 +12,28 @@ Primjeri:
     python -m src.eksperiment --ime m7_efficientnet_b0_obrada --model efficientnet_b0 \
         --epohe 6 --n-po-klasi 21000 --batch 24 --obrada
 
+    # M9: isto kao M4, ali se u trening doda i GAN porodica (FFHQ + StyleGAN)
+    python -m src.eksperiment --ime m9_bez_insight_gan --trening inpainting text2img \
+        --epohe 6 --n-po-klasi 16301 --gan
+
+Ako postoji GAN skup (src/gan_priprema.py), test uvijek ukljucuje i GAN
+lica (kolona 'stylegan'), pa se vidi radi li model na novoj porodici.
+
 Rezultat: results/<ime>.json  i tezine u MPVI_CKPT/<ime>.pt
 """
 import argparse
 import json
 import time
 
+import pandas as pd
 import torch
 
 from .config import CKPT_DIR, DEVICE, RESULTS_DIR, postavi_sjeme
 from .metrike import izracunaj
 from .model import napravi_model
 from .petlja import predvidi, treniraj
-from .podaci import LAZNI_DIJELOVI, izaberi, loader, ucitaj_indeks, zagrij_kes
+from .podaci import (LAZNI_DIJELOVI, PAKETI, gan_postoji, izaberi, izaberi_gan, loader,
+                     ucitaj_gan_indeks, ucitaj_indeks, zagrij_kes)
 
 
 def main():
@@ -46,19 +55,32 @@ def main():
                    help="mjesovita preciznost; ukljuciti SAMO na karticama s tenzorskim jezgrima")
     p.add_argument("--obrada", action="store_true",
                    help="M7: nasumicno smanjivanje i JPEG kompresija trening slika")
+    p.add_argument("--gan", action="store_true",
+                   help="M9: u trening i validaciju dodati GAN skup (FFHQ + StyleGAN, 8.000 + 8.000)")
     a = p.parse_args()
 
     postavi_sjeme(a.seed)
     lr = a.lr or (1e-3 if a.model == "mali_cnn" else 3e-4)
     t = time.time()
     zagrij_kes()
+    ima_gan = gan_postoji()
+    if ima_gan:
+        zagrij_kes(paket=PAKETI["gan"][0])
+        gan_indeks = ucitaj_gan_indeks()
+    if a.gan and not ima_gan:
+        raise SystemExit("nema GAN skupa: prvo pokrenuti python -m src.gan_priprema")
     print(f"paket slika ucitan u kes za {time.time() - t:.0f} s", flush=True)
     indeks = ucitaj_indeks()
 
     tr = izaberi(indeks, "trening", a.trening, a.n_po_klasi, seed=a.seed)
     val = izaberi(indeks, "validacija", a.trening)
+    if a.gan:
+        # dio iz nasih podataka ostaje ISTI kao bez --gan; GAN se dodaje povrh
+        tr = pd.concat([tr, izaberi_gan(gan_indeks, "trening")], ignore_index=True)
+        val = pd.concat([val, izaberi_gan(gan_indeks, "validacija")], ignore_index=True)
+    metode = a.trening + (["stylegan"] if a.gan else [])
     print(f"trening: {len(tr)} slika  (stvarnih {int((tr.oznaka == 0).sum())}, "
-          f"laznih {int((tr.oznaka == 1).sum())})   metode: {', '.join(a.trening)}")
+          f"laznih {int((tr.oznaka == 1).sum())})   metode: {', '.join(metode)}")
     print(f"validacija: {len(val)} slika   model: {a.model}   lr: {lr}   uredjaj: {DEVICE}")
 
     model = napravi_model(a.model, pretreniran=a.model != "mali_cnn")
@@ -85,6 +107,16 @@ def main():
         m = izracunaj(p[maska], y[maska])
         test[dio] = m
         oznaka = "  (vidjena u treningu)" if dio in a.trening else "  (NEVIDJENA)"
+        print(f"TEST {dio:11s} AUC {m.get('roc_auc', float('nan')):.4f}   "
+              f"tacnost {m['tacnost']:.4f}   F1 {m['f1']:.4f}   n={m['n']}{oznaka}")
+    if ima_gan:
+        # GAN test: stvarne FFHQ + lazne StyleGAN
+        gan_test = izaberi_gan(gan_indeks, "test")
+        p, y = predvidi(model, loader(gan_test, a.velicina, False, a.batch, a.radnika), DEVICE,
+                        "GAN test", amp=a.amp)
+        dio, m = "stylegan", izracunaj(p, y)
+        test[dio] = m
+        oznaka = "  (vidjena u treningu)" if a.gan else "  (NEVIDJENA)"
         print(f"TEST {dio:11s} AUC {m.get('roc_auc', float('nan')):.4f}   "
               f"tacnost {m['tacnost']:.4f}   F1 {m['f1']:.4f}   n={m['n']}{oznaka}")
 
