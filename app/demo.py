@@ -72,7 +72,8 @@ def analiziraj(slika: Image.Image):
         "> **Ograničenje:** model je treniran na tri metode lažiranja iz skupa DeepFakeFace "
         "(zamjena lica InsightFace, Stable Diffusion inpainting, Stable Diffusion 1.5). "
         "Naš eksperiment unakrsne generalizacije pokazao je da detektor na **nepoznatim** "
-        "metodama lažiranja može pasti na nivo nasumičnog pogađanja — ocjena za slike iz "
+        "metodama lažiranja može pasti na nivo nasumičnog pogađanja, a od lica iz GAN-a "
+        "(StyleGAN), porodice koju nije vidio, prepozna samo četvrtinu — ocjena za slike iz "
         "drugih generatora nije pouzdana."
     )
     return {"lažno": p, "stvarno": 1 - p}, (preklop * 255).astype(np.uint8), tekst
