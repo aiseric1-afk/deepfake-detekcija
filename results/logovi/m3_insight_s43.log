@@ -1,0 +1,19 @@
+paket slika ucitan u kes za 19 s
+trening: 32602 slika  (stvarnih 16301, laznih 16301)   metode: insight
+validacija: 6134 slika   model: resnet18   lr: 0.0003   uredjaj: cuda
+Downloading: "https://download.pytorch.org/models/resnet18-f37072fd.pth" to /content/ckpt/torch_hub/hub/checkpoints/resnet18-f37072fd.pth
+
+  0%|          | 0.00/44.7M [00:00<?, ?B/s]
+100%|██████████| 44.7M/44.7M [00:02<00:00, 21.1MB/s]
+epoha  1  gubitak 0.4209  val AUC 0.9173  tacnost 0.8489  (108.4 s)
+epoha  2  gubitak 0.3293  val AUC 0.9428  tacnost 0.8792  (110.2 s)
+epoha  3  gubitak 0.2888  val AUC 0.9491  tacnost 0.8606  (110.9 s)
+epoha  4  gubitak 0.2505  val AUC 0.9587  tacnost 0.9081  (110.1 s)
+epoha  5  gubitak 0.2128  val AUC 0.9632  tacnost 0.8963  (110.0 s)
+epoha  6  gubitak 0.1869  val AUC 0.9661  tacnost 0.9072  (109.1 s)
+TEST insight     AUC 0.9672   tacnost 0.9132   F1 0.8438   n=6166  (vidjena u treningu)
+TEST inpainting  AUC 0.5220   tacnost 0.5092   F1 0.1524   n=9000  (NEVIDJENA)
+TEST text2img    AUC 0.3760   tacnost 0.4904   F1 0.0904   n=9000  (NEVIDJENA)
+TEST stylegan    AUC 0.4644   tacnost 0.4989   F1 0.0022   n=20000  (NEVIDJENA)
+
+upisano: results/m3_insight_s43.json   (trajanje 660 s)

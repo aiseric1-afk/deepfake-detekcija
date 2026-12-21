@@ -1,0 +1,15 @@
+paket slika ucitan u kes za 4 s
+trening: 32602 slika  (stvarnih 16301, laznih 16301)   metode: inpainting
+validacija: 9000 slika   model: resnet18   lr: 0.0003   uredjaj: cuda
+epoha  1  gubitak 0.3747  val AUC 0.9347  tacnost 0.6892  (118.7 s)
+epoha  2  gubitak 0.2272  val AUC 0.9393  tacnost 0.7986  (116.7 s)
+epoha  3  gubitak 0.1591  val AUC 0.9839  tacnost 0.8577  (117.1 s)
+epoha  4  gubitak 0.1080  val AUC 0.9911  tacnost 0.9501  (118.3 s)
+epoha  5  gubitak 0.0683  val AUC 0.9922  tacnost 0.8697  (117.0 s)
+epoha  6  gubitak 0.0430  val AUC 0.9968  tacnost 0.9720  (117.8 s)
+TEST insight     AUC 0.6578   tacnost 0.7290   F1 0.1088   n=6166  (NEVIDJENA)
+TEST inpainting  AUC 0.9964   tacnost 0.9704   F1 0.9703   n=9000  (vidjena u treningu)
+TEST text2img    AUC 0.9876   tacnost 0.9277   F1 0.9240   n=9000  (NEVIDJENA)
+TEST stylegan    AUC 0.5970   tacnost 0.5290   F1 0.2021   n=20000  (NEVIDJENA)
+
+upisano: results/m3_inpainting_s44.json   (trajanje 707 s)
