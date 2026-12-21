@@ -232,6 +232,21 @@ kao bazni model: pokazuje šta se može naučiti bez prethodnog znanja. Kod ResN
 EfficientNet-B0 posljednji sloj sa 1.000 klasa zamijenjen je slojem s jednim izlazom, a
 dotrenira se cijela mreža (transfer learning).
 
+**Zašto baš ResNet-18 i EfficientNet-B0.** Glavno pitanje projekta je generalizacija, a ne
+arhitektura, pa smo tražili poznate konvolucijske mreže s ImageNet težinama koje se mogu cijele
+dotrenirati na kartici s 4 GB memorije. Uzeli smo dvije koje su građene na različit način:
+
+- **ResNet-18** (He i sar., 2016) je standardna polazna mreža s rezidualnim vezama. Trenira se brzo,
+  pa smo s njom mogli uraditi i svih šest treninga u E3 i E4.
+- **EfficientNet-B0** (Tan i Le, 2019) je novija mreža, s dubinski razdvojenim konvolucijama i
+  usklađenom dubinom, širinom i rezolucijom. Ima skoro tri puta manje parametara od ResNet-18, pa
+  poređenje pokazuje da li je za ovaj zadatak potrebna veća mreža.
+
+Druge mreže nismo testirali, pa ne tvrdimo da bi bile lošije. VGG-16 (oko 138 M parametara) i
+ViT-B/16 (oko 86 M) su mnogo veće, a DenseNet ima malo parametara, ali spaja izlaze slojeva i zato
+u treningu troši više memorije. Koja je od dvije mreže izabrana kao finalna i zašto, piše u
+poglavlju 5.2.
+
 Svi modeli imaju jedan izlaz (logit); vjerovatnoća da je slika lažna je sigmoid tog izlaza.
 Normalizacija ulaza (srednja vrijednost i standardna devijacija ImageNeta) dio je modela, pa
 model prima slike u opsegu [0, 1] — tako Grad-CAM i test otpornosti rade nad stvarnim
@@ -355,7 +370,9 @@ Tabela: Finalni modeli na test skupu (prag 0,5 za tačnost, F1 i odziv)
 EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara (4,0 M
 naspram 11,2 M), pa je on naš **finalni model**: njega koriste Grad-CAM analiza, test
 otpornosti i demo aplikacija. Najveća razlika je na zamjeni lica, najtežoj metodi (AUC 0,982
-naspram 0,957). Isti izbor daje i validacija (najbolji AUC 0,9957 naspram 0,9874).
+naspram 0,957). Isti izbor daje i validacija (najbolji AUC 0,9957 naspram 0,9874). Izbor važi za
+neobrađene slike i za ove dvije mreže; na jako obrađenim slikama ResNet-18 je uglavnom otporniji
+(poglavlje 5.6).
 
 ![Matrice konfuzije finalnog modela (EfficientNet-B0) na pragu 0,5.](../results/eval_konfuzija.png)
 
@@ -754,6 +771,7 @@ stvari odjednom.
 
 ### 6.3 Ograničenja
 
+- Od pretreniranih konvolucijskih mreža upoređene su samo dvije, ResNet-18 i EfficientNet-B0.
 - Samo tri metode lažiranja i jedan skup; novije metode (npr. novije verzije difuzionih
   modela) nisu testirane.
 - Insight i inpainting slike su, po načinu nastanka, prošle jedan ciklus JPEG kompresije više od

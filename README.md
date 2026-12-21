@@ -301,6 +301,12 @@ ROC-AUC na testu, trening na sve tri metode. Mala mreža od nule ne razlikuje za
 inpainting: gubitak je stajao na 0,687, a nasumično pogađanje daje ln 2 ≈ 0,693. ResNet-18 s istim podacima
 prepoznaje sve tri metode — prethodno znanje iz ImageNeta je presudno.
 
+**Zašto ResNet-18 i EfficientNet-B0?** Pitanje projekta je generalizacija, a ne arhitektura, pa smo
+uzeli dvije poznate mreže s ImageNet težinama koje se cijele mogu dotrenirati na kartici s 4 GB:
+ResNet-18 kao standardnu polaznu mrežu, koja se brzo trenira (njome su rađeni koraci 3 i 4), i
+EfficientNet-B0 kao noviju mrežu, građenu drugačije i sa skoro tri puta manje parametara. Druge
+mreže (VGG, DenseNet, ViT) nismo testirali.
+
 Zašto je ROC-AUC glavna metrika vidi se već ovdje: u trećoj epohi ResNet-18 AUC na validaciji
 je pao samo sa 0,940 na 0,926, a tačnost sa 0,867 na 0,694 — model je i dalje dobro rangirao slike,
 samo mu je prag odluke bio pomjeren.
@@ -345,7 +351,8 @@ pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava general
 | **EfficientNet-B0** | 4,0 M | **0,982** | **0,998** | **0,999** |
 
 ROC-AUC na testu, trening na sve tri metode (21.000 stvarnih + 21.000 lažnih).
-EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara.
+EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara, pa je on
+finalni model. Isti izbor daje i validacija (najbolji AUC 0,9957 naspram 0,9874).
 
 Na pragu 0,5 EfficientNet-B0 označi 3,0 % stvarnih slika kao lažne i propusti 14,8 % zamjena
 lica — zamjena lica mijenja samo mali dio slike, pa je najteža.
