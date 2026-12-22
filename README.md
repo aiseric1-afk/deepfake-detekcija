@@ -1,12 +1,10 @@
 # Detekcija deepfake lica i generalizacija na nepoznate metode lažiranja
 
-Detektor stvarnih i lažnih slika lica zasnovan na dubokom učenju, s posebnim fokusom na
-pitanje koje je ključno u praksi: **prepoznaje li detektor i metode lažiranja koje tokom
-treninga nije vidio?**
+Napravili smo detektor stvarnih i lažnih slika lica zasnovan na dubokom učenju. Najviše nas je
+zanimalo **prepoznaje li detektor i metode lažiranja koje u treningu nije vidio**.
 
-Projekat je složen kao **lanac (pipeline)**: svaki korak počinje problemom ili pitanjem,
-testira ga, a nalaz jednog koraka je problem koji rješava sljedeći — od pripreme podataka,
-preko otkrivenih slabosti detektora, do rješenja koja smo isprobali i onoga što su postigla.
+Projekat je podijeljen na korake koji se nadovezuju jedan na drugi: rezultat jednog koraka često
+otvara pitanje za sljedeći. Detaljan opis je u izvještaju ([docs/IZVJESTAJ.pdf](docs/IZVJESTAJ.pdf)).
 
 Projekat iz predmeta *Metode i primjena vještačke inteligencije*, ETF Sarajevo, 2026/2027.
 
@@ -30,38 +28,42 @@ Projekat iz predmeta *Metode i primjena vještačke inteligencije*, ETF Sarajevo
 
 ## Problem
 
-Zamjene lica i lica generisana difuzionim modelima koriste se za lažne profile, prevare i
-krađu identiteta. Nove metode lažiranja nastaju brže od detektora — zato mjerimo ne samo
-tačnost na poznatim metodama, nego i **generalizaciju na nepoznate**.
+Zamjene lica i lica generisana difuzionim modelima koriste se za prevare i širenje dezinformacija, a
+ljudi ih teško prepoznaju [4]. Stalno se pojavljuju i novi načini lažiranja, a većina
+detektora je na njima znatno slabija [3]. Zato ne mjerimo samo
+koliko je detektor dobar na poznatim metodama, nego i **koliko generalizuje na nepoznate**.
 
 ## Istraživačka pitanja
 
-1. Koliko dobro detektor razlikuje stvarna od lažnih lica kada su u testu iste metode
-   lažiranja kao u treningu?
-2. Koliko tačnosti detektor gubi na metodama lažiranja koje nije vidio tokom treninga?
-3. Da li trening na više metoda lažiranja smanjuje taj gubitak?
-4. Na koje dijelove slike detektor obraća pažnju — na lice ili na pozadinu i artefakte
-   formata?
-5. Prepoznaje li detektor lica iz potpuno nove porodice generatora (GAN), i može li se
-   generalizacija popraviti?
+- **P1.** Koliko dobro detektor razlikuje stvarna i lažna lica kada su lažna napravljena istim
+  metodama kao u treningu?
+- **P2.** Koliko su rezultati slabiji na metodama koje detektor nije vidio u treningu?
+- **P3.** Da li pomaže ako se detektor trenira na više metoda lažiranja?
+- **P4.** Gleda li detektor dio slike koji je zaista izmijenjen ili nešto drugo, npr. pozadinu?
+- **P5.** Prepoznaje li detektor lica iz potpuno druge vrste generatora (GAN) i može li se to
+  poboljšati?
+- **P6.** Koliko na detektor utiču kompresija i smanjivanje slike?
 
 ## Pipeline: od problema do rješenja
 
 ![Pipeline projekta](results/pipeline.png)
 
-Narandžasto: našli smo problem. Plavo: rješenje. Sivo: pokušaj koji nije pomogao.
+Narandžasto: našli smo problem. Plavo: rješenje. Tamnosivo: pokušaj koji nije pomogao.
+
+README, slike i kod koriste oznake faza M1–M9, a izvještaj oznake eksperimenata E1–E9: E1 je M2,
+E2 i E4 su M4, E3 je M3, E5 i E6 su M5, a E7, E8 i E9 su M7, M8 i M9.
 
 | Korak | Problem / pitanje | Test | Nalaz | Šta smo uradili |
 |---|---|---|---|---|
-| 1. Podaci (M1) | ima li skup prečice? | analiza formata, perceptualni heš pozadina | tri prečice: format, razvlačenje, dijeljene pozadine | ujednačene slike, podjela po osobi bez curenja |
+| 1. Podaci (M1) | ima li skup prečice? | analiza formata, perceptualni heš pozadina | tri prečice: format, razvlačenje, dijeljene pozadine | ujednačene slike, podjela po osobi, izbačene insight slike s pozadinom iz drugog skupa |
 | 2. Model (M2) | mreža od nule ili pretrenirana? | mali CNN prema ResNet-18 | 0,49–0,81 prema 0,95–1,00 | dalje samo transfer learning |
 | 3. Generalizacija (M3) | radi li na metodi koju nije vidio? | trening na jednoj metodi, test na sve tri | 0,35–0,72 → **problem 1** | traže se rješenja (koraci 4 i 8) |
-| 4. Više metoda (M4) | pomaže li druga metoda u treningu? | trening na dvije, test na trećoj | 0,606 / 0,643 / 0,948 — nije bolje od najbolje jedne | finalni model EfficientNet-B0 |
+| 4. Više metoda (M4) | pomaže li druga metoda u treningu? | trening na dvije, test na trećoj | 0,606 / 0,643 / 0,948, nije bolje od najbolje jedne | finalni model EfficientNet-B0 |
 | 5. Objašnjenje i otpornost (M5) | gleda li lice; preživi li obradu? | Grad-CAM; JPEG i smanjivanje | gleda izmijenjeni dio; uz obradu 0,64–0,72 → **problem 2** | rješenje u koraku 6 |
 | 6. Obrada u treningu (M7) | rješenje za problem 2 | isti test otpornosti | 0,64–0,72 → 0,83–0,99 | **problem 2 riješen** za obrade iz treninga |
 | 7. GAN lica (M8) | problem 1 na novoj porodici | 11 modela na 20.000 GAN lica, bez ponovnog treniranja | 0,49–0,62 | rješenja u koraku 8 |
 | 8. Rješenje (M9) | rješenje za problem 1 | (a) GAN u treningu; (b) CLIP osobine + linearni klasifikator | (a) GAN se nauči (0,9996), a izostavljena metoda ostaje 0,619 / 0,680 / 0,947; (b) CLIP: 0,872 / 0,940 / 0,900, GAN lica 0,722, poznate metode nešto niže | **problem 1 djelimično riješen** CLIP osobinama; GAN u treningu pomaže samo na GAN-u |
-| 9. Demo (M6) | — | — | — | aplikacija za jednu sliku |
+| 9. Demo (M6) | – | – | – | aplikacija za jednu sliku |
 
 Cijeli lanac se pokreće i pregleda jednom komandom:
 
@@ -75,19 +77,19 @@ python -m src.pipeline --dijagram   # nacrta results/pipeline.png i m9_poredjenj
 
 ## Podaci
 
-[DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace) — 120.000 slika:
+Skup [DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace) [9] ima 120.000 slika:
 
 | Dio | Slika | Sadržaj |
 |---|---:|---|
-| `wiki` | 30.000 | stvarna lica (IMDB-WIKI) |
+| `wiki` | 30.000 | stvarna lica (IMDB-WIKI [7]) |
 | `insight` | 30.000 | zamjena lica (InsightFace) |
 | `inpainting` | 30.000 | Stable Diffusion Inpainting |
 | `text2img` | 30.000 | Stable Diffusion 1.5 |
 
 Za test na novoj porodici (M8) i prvo rješenje (M9) koristimo i dio skupa **140k Real and Fake
 Faces** ([Hugging Face](https://huggingface.co/datasets/TheKernel01/140k-Real-and-Fake-Faces),
-izvorno Kaggle `xhlulu/140k-real-and-fake-faces`): stvarna lica iz FFHQ i lica generisana
-StyleGAN-om, sve 256 × 256 JPEG. Uzimamo samo test i validacijski dio (40.000 slika, 1,15 GB):
+izvorno Kaggle `xhlulu/140k-real-and-fake-faces`) [11]: stvarna lica iz FFHQ i lica generisana
+StyleGAN-om [2], sve 256 × 256 JPEG. Uzimamo samo test i validacijski dio (40.000 slika, 1,15 GB):
 
 | Dio | trening | validacija | test | Sadržaj |
 |---|---:|---:|---:|---|
@@ -95,52 +97,55 @@ StyleGAN-om, sve 256 × 256 JPEG. Uzimamo samo test i validacijski dio (40.000 s
 | `stylegan` | 8.000 | 2.000 | 10.000 | lica generisana StyleGAN-om |
 
 Obje klase imaju iste JPEG tabele i isto poduzorkovanje boja, a nijedna slika se ne ponavlja
-između dijelova (`results/m8_priprema.json`), pa prečice preko formata nema.
+između dijelova (`results/m8_priprema.json`), pa po formatu nismo našli prečicu.
 
 Podaci se **ne čuvaju u repozitoriju**. Putanja se zadaje varijablom okruženja `MPVI_DATA`.
 
-Dva rizika koja moramo kontrolisati:
+Na dva rizika smo posebno pazili:
 
-- **Curenje podataka** — `insight` i `inpainting` slike nastale su prepravljanjem stvarnih
+- **Curenje podataka:** `insight` i `inpainting` slike nastale su prepravljanjem stvarnih
   slika, pa podjelu radimo po izvornoj slici, ne nasumično.
-- **Prečica preko formata** — ako se stvarne i lažne slike razlikuju po veličini ili
+- **Prečica preko formata:** ako se stvarne i lažne slike razlikuju po veličini ili
   kompresiji, model može naučiti tu razliku umjesto lažiranja; slike ujednačavamo prije
   treninga.
+
+Priprema nije uklonila baš sve razlike: text2img slike nisu razvučene, a insight i inpainting slike su
+prošle jednu JPEG kompresiju više od stvarnih (izvještaj, poglavlje 3.3).
 
 ## Metodologija
 
 | | |
 |---|---|
 | Bazni model | mala konvolucijska mreža, trenirana od nule |
-| Glavni modeli | transfer learning — ResNet-18 i EfficientNet-B0 (ImageNet) |
+| Glavni modeli | transfer learning: ResNet-18 [1] i EfficientNet-B0 [10] (ImageNet) |
 | Glavna metrika | ROC-AUC (ne zavisi od praga odluke); uz nju F1 i tačnost |
 | Glavni eksperiment | trening na jednoj metodi lažiranja, test na sve tri → matrica 3 × 3 |
-| Objašnjivost | Grad-CAM |
+| Objašnjivost | Grad-CAM [8] |
 | Otpornost | JPEG kompresija i smanjivanje slike |
 | Nova porodica | test svih modela na GAN licima (StyleGAN), bez ponovnog treniranja |
-| Rješenja za generalizaciju | GAN porodica u treningu; CLIP osobine + linearni klasifikator |
+| Rješenja za generalizaciju | GAN porodica u treningu; CLIP osobine [6] + linearni klasifikator, po uzoru na Ojha i sar. [5] |
 
 ## Plan
 
 | Sedmica | Faza | Rezultat |
 |:---:|---|---|
-| 3 | M0 — definicija problema, podaci, plan | prijava, projektna knjiga, repozitorij |
-| 4 | M1 — analiza i priprema podataka | statistike, podjela bez curenja |
-| 5 | M2 — bazni model i transfer learning | prvi rezultati, ROC kriva |
-| 6 | M3 — unakrsna generalizacija | matrica 3 × 3 |
-| 7 | M4 — poboljšanje generalizacije | poređenje jedne i dvije metode u treningu |
-| 8 | M5 — objašnjivost i otpornost | Grad-CAM, test kompresije |
-| 9 | M6 — demo aplikacija | radni demo |
-| 10 | M7 — trening uz obradu slike | rješenje za otpornost |
+| 3 | M0: definicija problema, podaci, plan | prijava, projektna knjiga, repozitorij |
+| 4 | M1: analiza i priprema podataka | statistike, podjela po osobi |
+| 5 | M2: bazni model i transfer learning | prvi rezultati, ROC kriva |
+| 6 | M3: unakrsna generalizacija | matrica 3 × 3 |
+| 7 | M4: poboljšanje generalizacije | poređenje jedne i dvije metode u treningu |
+| 8 | M5: objašnjivost i otpornost | Grad-CAM, test kompresije |
+| 9 | M6: demo aplikacija | radni demo |
+| 10 | M7: trening uz obradu slike | rješenje za otpornost |
 | 11 | izvještaj i prezentacija | izvještaj, verzija v1.0 |
-| 12 | M8 — nova porodica (GAN) | test svih modela na GAN licima |
-| 12 | M9 — rješenje za generalizaciju | GAN u treningu, CLIP osobine, verzija v1.1 |
+| 12 | M8: nova porodica (GAN) | test svih modela na GAN licima |
+| 12 | M9: rješenje za generalizaciju | GAN u treningu, CLIP osobine, verzija v1.1 |
 
 ## Instalacija
 
 ```bash
-git clone <url-repozitorija>
-cd <repozitorij>
+git clone https://github.com/aiseric1-afk/deepfake-detekcija.git
+cd deepfake-detekcija
 pip install -r requirements.txt
 ```
 
@@ -154,14 +159,14 @@ export MPVI_DATA=/putanja/do/podataka
 export MPVI_CKPT=/putanja/do/tezina
 
 # 1. preuzeti cetiri zipa s Hugging Facea u $MPVI_DATA/deepfakeface/
-#    (wiki.zip, insight.zip, inpainting.zip, text2img.zip — ukupno 5,06 GB)
+#    (wiki.zip, insight.zip, inpainting.zip, text2img.zip, ukupno 5,06 GB)
 
 # 2. analiza podataka
 python -m src.analiza_m1
 
 # 3. priprema: ujednacavanje slika, podjela bez curenja, indeks
 python -m src.priprema
-python -m src.pakovanje          # sve slike u jedan fajl — bitno na HDD-u
+python -m src.pakovanje          # sve slike u jedan fajl, bitno na HDD-u
 
 # 4. bazni model i transfer learning
 python -m src.eksperiment --ime m2_mali_cnn --model mali_cnn --velicina 128 --epohe 8 --n-po-klasi 21000 --amp
@@ -224,12 +229,13 @@ python -m src.pipeline --dijagram   # results/pipeline.png i m9_poredjenje.png
 ```
 
 Na karticama s tenzorskim jezgrima (npr. T4 na Colabu) dodati `--amp`. Na GTX 16xx
-karticama mješovita preciznost je **sporija** — tamo `--amp` izostaviti.
+karticama mješovita preciznost je **sporija**, pa tamo `--amp` izostaviti.
 
 ## Struktura projekta
 
 ```
 README.md
+LICENSE
 requirements.txt
 app/
   demo.py          Gradio aplikacija
@@ -266,7 +272,7 @@ results/           grafovi, tabele i metrike (+ logovi/)
 
 Svaki korak: problem, test, nalaz i šta smo uradili. Brojevi su ROC-AUC na testu, osim ako nije drugačije navedeno.
 
-### Korak 1 — Podaci: tri skrivene prečice (M1)
+### Korak 1: podaci i tri prečice (M1)
 
 **Problem:** Ima li skup razlike između stvarnih i lažnih slika koje nisu samo lažiranje? **Test:** format i veličina slika, crno-bijele slike, perceptualni heš pozadina.
 
@@ -275,16 +281,16 @@ samog lažiranja. Našli smo tri prečice koje bi model mogao naučiti umjesto l
 
 | Problem | Šta smo uradili |
 |---|---|
-| Lažne slike su sve 512 × 512, stvarne nisu (94 % nekvadratnih) | stvarne razvučene istim putem kao insight i inpainting, sve smanjene na 256 × 256 |
+| Lažne slike su sve 512 × 512, stvarne nisu (94% nekvadratnih) | stvarne razvučene istim putem kao insight i inpainting, sve smanjene na 256 × 256 |
 | Inpainting slike su razvučene, bez čuvanja proporcija | isti postupak primijenjen na stvarne |
-| 75 % insight slika (22.445 od 30.000) koristi stvarnu fotografiju **druge** osobe iz skupa kao pozadinu (perceptualni heš; kontrola text2img: 0 %) | podjela 70/15/15 po osobi; izbačeno 10.399 insight slika čija je pozadina u drugom skupu |
+| 75% insight slika (22.445 od 30.000) koristi stvarnu fotografiju **druge** osobe iz skupa kao pozadinu (perceptualni heš; kontrola text2img: 0%) | podjela 70/15/15 po osobi; izbačeno 10.399 insight slika čija je pozadina u drugom skupu |
 
-Hipoteza da su crno-bijele slike prečica je provjerena i **odbačena** — ima ih podjednako u
-svim dijelovima (13,6–16,6 %).
+Hipoteza da su crno-bijele slike prečica je provjerena i **odbačena**, jer ih ima podjednako u
+svim dijelovima (13,6–16,6%).
 
 ![Primjeri stvarnih i lažnih slika](results/m1_primjeri.png)
 
-Podjela poslije uklanjanja curenja (`results/m1_priprema.json`):
+Broj slika nakon pripreme (`results/m1_priprema.json`):
 
 | Skup | wiki | insight | inpainting | text2img |
 |---|---:|---:|---:|---:|
@@ -292,7 +298,7 @@ Podjela poslije uklanjanja curenja (`results/m1_priprema.json`):
 | validacija | 4.500 | 1.634 | 4.500 | 4.500 |
 | test | 4.500 | 1.666 | 4.500 | 4.500 |
 
-### Korak 2 — Model: od nule ili pretreniran (M2)
+### Korak 2: mreža od nule ili pretrenirana (M2)
 
 **Problem:** Može li mala mreža naučiti razliku od nule, ili treba prethodno znanje? **Test:** mala mreža od nule i ResNet-18 s ImageNet težinama, isti podaci.
 
@@ -303,7 +309,7 @@ Podjela poslije uklanjanja curenja (`results/m1_priprema.json`):
 
 ROC-AUC na testu, trening na sve tri metode. Mala mreža od nule ne razlikuje zamjenu lica i
 inpainting: gubitak je stajao na 0,687, a nasumično pogađanje daje ln 2 ≈ 0,693. ResNet-18 s istim podacima
-prepoznaje sve tri metode — prethodno znanje iz ImageNeta je presudno.
+prepoznaje sve tri metode, pa smo dalje koristili samo mreže prethodno trenirane na ImageNetu.
 
 **Zašto ResNet-18 i EfficientNet-B0?** Pitanje projekta je generalizacija, a ne arhitektura, pa smo
 uzeli dvije poznate mreže s ImageNet težinama koje se cijele mogu dotrenirati na kartici s 4 GB:
@@ -312,10 +318,10 @@ EfficientNet-B0 kao noviju mrežu, građenu drugačije i sa skoro tri puta manje
 mreže (VGG, DenseNet, ViT) nismo testirali.
 
 Zašto je ROC-AUC glavna metrika vidi se već ovdje: u trećoj epohi ResNet-18 AUC na validaciji
-je pao samo sa 0,940 na 0,926, a tačnost sa 0,867 na 0,694 — model je i dalje dobro rangirao slike,
+je pao samo sa 0,940 na 0,926, a tačnost sa 0,867 na 0,694. Model je i dalje dobro rangirao slike,
 samo mu je prag odluke bio pomjeren.
 
-### Korak 3 — Generalizacija: glavni nalaz (M3)
+### Korak 3: generalizacija na nepoznate metode (M3)
 
 **Problem:** Radi li detektor na metodi lažiranja koju nije vidio? **Test:** tri ResNet-18 modela, svaki treniran na jednoj metodi, test na sve tri.
 
@@ -328,11 +334,11 @@ samo mu je prag odluke bio pomjeren.
 | text2img | 0,485 | 0,715 | **1,000** |
 
 ResNet-18, svaki model treniran samo na jednoj metodi (16.301 stvarnih + 16.301 lažnih).
-Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jako pada (0,35–0,72). Detektor zamjene lica na generisanim slikama ima AUC 0,348 — **ispod
+Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jako pada (0,35–0,72). Detektor zamjene lica na generisanim slikama ima AUC 0,348, **ispod
 nasumičnog**: sistematski ih ocjenjuje kao stvarnije od stvarnih fotografija. Prenos radi
 samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffusion).
 
-### Korak 4 — Više metoda u treningu (M4) i finalni model
+### Korak 4: više metoda u treningu (M4) i finalni model
 
 **Problem:** Pomaže li ako detektor u treningu vidi dvije metode? **Test:** trening na dvije metode, test na trećoj; isti broj slika kao u koraku 3.
 
@@ -343,7 +349,7 @@ samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffus
 | text2img | 0,348 | 0,989 | **0,948** |
 
 ROC-AUC na metodi koju model nije vidio. Rezultat s dvije metode je uvijek između dva
-pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju.
+pojedinačna. Miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju.
 
 ![Generalizacija na izostavljenu metodu](results/m4_generalizacija.png)
 
@@ -363,7 +369,7 @@ Zaključci su isti sa sva tri sjemena: detektor zamjene lica generisana lica uvi
 stvarnija od stvarnih (0,348–0,376), a dvije metode nikad nisu bolje od najbolje jedne. Detalji:
 `results/sjemena.md`.
 
-#### Finalni model — EfficientNet-B0
+#### Finalni model: EfficientNet-B0
 
 | Model | Parametara | insight | inpainting | text2img |
 |---|---:|---:|---:|---:|
@@ -371,19 +377,19 @@ stvarnija od stvarnih (0,348–0,376), a dvije metode nikad nisu bolje od najbol
 | **EfficientNet-B0** | 4,0 M | **0,982** | **0,998** | **0,999** |
 
 ROC-AUC na testu, trening na sve tri metode (21.000 stvarnih + 21.000 lažnih).
-EfficientNet-B0 je bolji na sve tri metode, a ima skoro tri puta manje parametara, pa je on
+EfficientNet-B0 je bolji na zamjeni lica i inpaintingu, na generisanim licima su skoro isti, a ima skoro tri puta manje parametara, pa je on
 finalni model. Isti izbor daje i validacija (najbolji AUC 0,9957 naspram 0,9874).
 
-Na pragu 0,5 EfficientNet-B0 označi 3,0 % stvarnih slika kao lažne i propusti 14,8 % zamjena
-lica — zamjena lica mijenja samo mali dio slike, pa je najteža.
+Na pragu 0,5 EfficientNet-B0 označi 3,0% stvarnih slika kao lažne i propusti 14,8% zamjena
+lica. Zamjena lica mijenja samo mali dio slike, pa je najteža.
 
 ![ROC krive](results/eval_roc.png)
 
-### Korak 5 — Na šta detektor gleda i je li otporan (M5)
+### Korak 5: na šta detektor gleda i je li otporan (M5)
 
-**Problem:** Gleda li detektor izmijenjeni dio lica? Preživljava li obradu kakvu radi društvena mreža? **Test:** Grad-CAM s tačnom maskom izmijenjenog dijela; test slike nakon JPEG kompresije i smanjivanja.
+**Problem:** Gleda li detektor izmijenjeni dio lica? Preživljava li obradu kakvu radi društvena mreža? **Test:** Grad-CAM uz masku izmijenjenog dijela; test slike nakon JPEG kompresije i smanjivanja.
 
-Za insight i inpainting znamo izvornu fotografiju, pa razlika lažne i izvorne pokazuje tačno
+Za insight i inpainting znamo izvornu fotografiju, pa razlika lažne i izvorne pokazuje
 koji je dio slike izmijenjen. Omjer = udio Grad-CAM pažnje u tom dijelu / udio njegove
 površine (1 = gleda svuda podjednako).
 
@@ -395,7 +401,7 @@ površine (1 = gleda svuda podjednako).
 
 ![Grad-CAM](results/m5_gradcam_m3.png)
 
-#### Otpornost — kompresija briše tragove
+#### Otpornost na kompresiju i smanjivanje
 
 | Obrada test slika | insight | inpainting | text2img |
 |---|---:|---:|---:|
@@ -405,13 +411,14 @@ površine (1 = gleda svuda podjednako).
 
 EfficientNet-B0, bez ponovnog treniranja. Sve obrade i ResNet-18: `results/otpornost.md`.
 
-### Korak 6 — Rješenje za otpornost: obrada slike u treningu (M7)
+### Korak 6: obrada slike u treningu (M7)
 
 **Problem:** Model iz koraka 5 nije otporan na obradu (0,64–0,72). **Test:** isti finalni model, ali s nasumičnom JPEG kompresijom i smanjivanjem u treningu.
 
 Isti finalni model (EfficientNet-B0, 6 epoha), ali u treningu je dio slika nasumično
 smanjen (vjerovatnoća 0,3, faktor 0,5–1,0) i ponovo kompresovan (vjerovatnoća 0,5, JPEG
-kvalitet 30–95). Test slike su iste kao u testu otpornosti.
+kvalitet 30–95). Test slike su iste kao u testu otpornosti. Sličan postupak, sa zamućenjem i
+JPEG kompresijom, koristili su Wang i sar. [12].
 
 | Obrada test slika | bez obrade u treningu | **s obradom u treningu (M7)** |
 |---|---|---|
@@ -424,7 +431,7 @@ ROC-AUC insight / inpainting / text2img.
 
 ![Otpornost](results/otpornost.png)
 
-### Korak 7 — Nova porodica: GAN lica (M8)
+### Korak 7: GAN lica (M8)
 
 **Problem:** Prepoznaje li detektor lica iz generatora potpuno druge vrste? **Test:** svih 11 modela, bez ponovnog treniranja, na 10.000 FFHQ i 10.000 StyleGAN lica.
 
@@ -434,10 +441,10 @@ StyleGAN-a.
 
 | Model | AUC na metodama iz treninga | AUC na GAN licima | Prepoznatih StyleGAN | Lažne uzbune na FFHQ |
 |---|---:|---:|---:|---:|
-| finalni ResNet-18 | 0,982 | **0,624** | 39 % | 22 % |
-| finalni EfficientNet-B0 | 0,993 | **0,620** | 25 % | 13 % |
-| EfficientNet-B0 uz obradu (M7) | 0,984 | **0,559** | 31 % | 22 % |
-| M3, samo zamjena lica | 0,966 | **0,491** | 0,4 % | 0,6 % |
+| finalni ResNet-18 | 0,982 | **0,624** | 39% | 22% |
+| finalni EfficientNet-B0 | 0,993 | **0,620** | 25% | 13% |
+| EfficientNet-B0 uz obradu (M7) | 0,984 | **0,559** | 31% | 22% |
+| M3, samo zamjena lica | 0,966 | **0,491** | 0,4% | 0,6% |
 | svih 11 modela | 0,61–1,00 | **0,49–0,62** | | |
 
 Prag 0,5. Svi modeli: `results/m8_gan_test.md`.
@@ -449,7 +456,7 @@ kao u M3, i kod modela koji su vidjeli sve tri metode. Dio pada može biti i od 
 
 ![GAN test](results/m8_gan.png)
 
-### Korak 8 — Rješenja za generalizaciju (M9)
+### Korak 8: rješenja za generalizaciju (M9)
 
 **Problem:** Koraci 3, 4 i 7: detektor ne prepoznaje metode i porodice koje nije vidio. **Test:** (a) GAN porodica u treningu; (b) CLIP osobine + linearni klasifikator.
 
@@ -466,11 +473,11 @@ GAN se nauči skoro savršeno, ali se znanje ne prenosi na izostavljenu metodu (
 −0,001; model je pritom vidio i više slika, 48.602 naspram 32.602, a M9 je pokrenut samo s jednim
 sjemenom). Finalni EfficientNet-B0 s GAN-om
 u treningu na našim metodama ostaje isti (0,983 / 0,998 / 1,000), a GAN prepoznaje s 0,9998:
-nova porodica u treningu ne košta ništa, ali pomaže samo na toj porodici.
+nova porodica u treningu skoro ne kvari ostale rezultate, ali pomaže samo na toj porodici.
 
 ![Grad-CAM na GAN licima](results/m8_gradcam_gan.png)
 
-Grad-CAM na GAN licima: oba modela gledaju sredinu lica, a ocjene su im različite — razlika je u
+Grad-CAM na GAN licima: oba modela gledaju sredinu lica, a ocjene su im različite. Razlika je u
 tome šta prepoznaju, a ne gdje gledaju.
 
 **(b) CLIP osobine + linearni klasifikator.** CLIP ViT-L/14 ostaje zamrznut: iz svake slike
@@ -482,10 +489,9 @@ skupa, isti testovi kao u M3, M4 i M8).
 | insight | 0,606 | 0,619 | **0,872** |
 | inpainting | 0,643 | 0,680 | **0,940** |
 | text2img | 0,948 | 0,947 | 0,900 |
-| GAN lica (trening: sve tri naše metode) | 0,620 (finalni EfficientNet-B0) | — | **0,722** |
+| GAN lica (trening: sve tri naše metode) | 0,620 (finalni EfficientNet-B0) | – | **0,722** |
 
-CLIP osobine su jedino što je u našim eksperimentima prenijelo znanje na metode koje model nije
-vidio: na zamjeni lica i inpaintingu AUC raste za 0,27 i 0,30. Isto vrijedi i kad je u treningu
+CLIP osobine su najviše pomogle na metodama koje model nije vidio: na zamjeni lica i inpaintingu AUC raste za 0,27 i 0,30. Isto vrijedi i kad je u treningu
 samo jedna metoda (prosjek na nepoznatim 0,616 → 0,839, `results/m9_clip_matrica.png`). Cijena:
 na poznatim metodama CLIP je slabiji od finalnog modela (0,914 / 0,967 / 0,989 naspram
 0,982 / 0,998 / 0,999), a na text2img je i kao nepoznatoj metodi nešto slabiji od CNN-a. GAN lica
@@ -495,80 +501,75 @@ scenarij je pokrenut jednom.
 
 ![Poređenje rješenja](results/m9_poredjenje.png)
 
-### Korak 9 — Demo (M6)
+### Korak 9: demo (M6)
 
 **Cilj:** ocjena jedne slike s Grad-CAM mapom i upozorenjem o ograničenjima, u Gradio aplikaciji s finalnim modelom.
 
 ![Demo aplikacija](results/demo.png)
 
-`python -m app.demo` — ocjena stvarno / lažno, Grad-CAM mapa i upozorenje da ocjena za
+`python -m app.demo` prikazuje ocjenu stvarno / lažno, Grad-CAM mapu i upozorenje da ocjena za
 nepoznate generatore nije pouzdana.
 
 ## Zaključak i budući koraci
 
-- **Na poznatim metodama detektor radi dobro:** finalni model EfficientNet-B0 ima na testu AUC
-  0,982 / 0,998 / 0,999 (zamjena lica / inpainting / generisano).
-- **Na nepoznatim metodama uglavnom jako pada:** detektor treniran na jednoj metodi na drugoj
-  ima AUC 0,35–0,72; prenos radi samo unutar porodice Stable Diffusion (inpainting → text2img
-  0,989).
-- **Dvije metode u treningu nisu bolje od najbolje jedne:** na trećoj metodi rezultat ostaje
-  između rezultata dva pojedinačna detektora (0,606 / 0,643 / 0,948).
-- **Ta dva nalaza ne zavise od sjemena:** M3 i M4 su ponovljeni s tri sjemena, a ostali
-  eksperimenti jednom.
-- **Bez obrade u treningu detektor nije otporan:** uz pola veličine i JPEG 50 AUC pada na
-  0,64–0,72. Trening uz nasumičnu obradu (M7) to podiže na 0,83–0,99, uz mali gubitak na
-  neobrađenim slikama (zamjena lica 0,982 → 0,962).
-- **Skup je imao tri prečice** (format 512 × 512, razvlačenje, dijeljene pozadine kod 75 %
-  insight slika) koje bi bez pripreme rezultate učinile boljim nego što jesu.
-- **Nova porodica (GAN) nije prepoznata:** svih 11 modela na StyleGAN licima ima AUC 0,49–0,62.
-- **Rješenja za generalizaciju:** GAN porodica u treningu nauči se (0,9996), ali na izostavljenoj
-  metodi gotovo ništa ne mijenja. CLIP osobine s linearnim klasifikatorom na izostavljenoj metodi
-  daju 0,872 / 0,940 / 0,900 umjesto 0,606 / 0,643 / 0,948, uz slabiji rezultat na poznatim
-  metodama. Generalizacija je djelimično popravljena, ne riješena.
+Na metodama iz treninga finalni model radi veoma dobro (AUC 0,982 / 0,998 / 0,999), a na nepoznatim
+rezultat uglavnom pada na 0,35–0,72. Dobar prenos smo dobili samo s inpaintinga na text2img (0,989).
+Trening na dvije metode nije bio bolji od bolje od te dvije, a GAN lica nije prepoznao nijedan od 11
+modela (0,49–0,62).
 
-Glavna poruka: **visok rezultat na testu ne znači da detektor radi u praksi.** Detektor treba
-testirati na metodama koje nije vidio i na obrađenim slikama.
+Kompresija i smanjivanje spuštaju AUC finalnog modela na 0,64–0,72, a s istom vrstom obrade u treningu
+raste na 0,83–0,99. CLIP osobine na izostavljenoj metodi daju 0,872 / 0,940 / 0,900 umjesto
+0,606 / 0,643 / 0,948, ali su slabije na poznatim metodama. Generalizacija je djelimično popravljena,
+ne riješena.
 
-**Budući koraci:** izrezivanje lica detektorom lica prije klasifikacije; test otpornosti na
-obrade koje model nije vidio u treningu; provjera pomaže li trening uz obradu i na nepoznatim
-metodama; spoj finalnog CNN-a i CLIP osobina; dotreniranje CLIP-a; ponavljanje M9 s više sjemena;
-detekcija anomalija
-(model naučen samo na stvarnim licima, npr. autoenkoder ili Deep SVDD, koji sumnjivim označava
-sve što od njih odstupa); few-shot prilagođavanje novoj metodi s malo primjera; test na slikama
-iz novijih generatora.
+Najvažnije što smo naučili: **visok rezultat na testu ne znači da detektor radi u praksi.** Treba ga
+testirati i na metodama koje nije vidio i na obrađenim slikama.
+
+**Budući koraci:** spojiti finalni model i CLIP osobine, ponoviti M9 s više sjemena, testirati novije
+generatore i obrade koje model nije vidio u treningu, te provjeriti pomaže li izrezivanje lica prije
+klasifikacije.
 
 ## Etička pitanja
 
-Deepfake lica se koriste za lažne profile, prevare i dezinformacije, i zato se detektori prave.
-Detektor ipak može dati lažnu sigurnost: na nepoznatoj metodi može pasti i ispod nasumičnog
-(0,348), pa ocjena „stvarno" nije dokaz da je slika stvarna, i demo to navodi uz svaku ocjenu.
-Ista analiza koja pokazuje šta detektor hvata može pomoći i pri pravljenju boljih lažnih slika.
-Stvarne slike u skupu su fotografije poznatih osoba iz IMDB-WIKI, bez njihovog pristanka za ovu
-namjenu, a demografski sastav skupa nismo provjerili, pa detektor može raditi lošije za neke
-grupe. Stvarna lica za GAN test su iz FFHQ (fotografije s Flickra pod licencama koje dozvoljavaju
-nekomercijalnu upotrebu); ni te osobe nisu dale pristanak upravo za trening detektora. Skupove
-koristimo samo za istraživanje i ne pravimo nove lažne slike.
+Detektor može dati lažnu sigurnost: na nepoznatoj metodi može pasti i ispod nasumičnog (0,348), pa
+ocjena „stvarno“ nije dokaz da je slika stvarna. Demo to navodi uz svaku ocjenu. Moguća je i suprotna
+greška, da se prava fotografija proglasi lažnom.
+
+Stvarne slike u skupu DeepFakeFace su fotografije poznatih osoba iz IMDB-WIKI, namijenjene samo
+akademskom istraživanju [7], a FFHQ fotografije su s Flickra i mogu se koristiti u nekomercijalne svrhe.
+Ne znamo da su te osobe pristale da se njihova lica koriste za lažne slike ili trening detektora.
+Skupove koristimo samo za ovaj projekat i ne pravimo nove lažne slike.
+
+Demografski sastav skupa nismo provjerili, pa detektor može raditi lošije za neke grupe. Opis tragova
+po kojima se lažna slika prepoznaje može pomoći i onome ko takve slike pravi.
 
 ## Literatura
 
-1. A. Rössler i sar., *FaceForensics++: Learning to Detect Manipulated Facial Images*, ICCV 2019.
-2. L. Li i sar., *Face X-ray for More General Face Forgery Detection*, CVPR 2020.
-3. S.-Y. Wang i sar., *CNN-generated images are surprisingly easy to spot... for now*, CVPR 2020.
-4. U. Ojha, Y. Li, Y. J. Lee, *Towards Universal Fake Image Detectors that Generalize Across
-   Generative Models*, CVPR 2023.
-5. *Robustness and Generalizability of Deepfake Detection: A Study with Diffusion Models*,
-   arXiv 2309.02218, 2023. Skup: Hugging Face, `OpenRL/DeepFakeFace`.
-6. K. He i sar., *Deep Residual Learning for Image Recognition*, CVPR 2016.
-7. M. Tan, Q. V. Le, *EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks*,
-   ICML 2019.
-8. R. R. Selvaraju i sar., *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based
-   Localization*, ICCV 2017.
-9. T. Karras, S. Laine, T. Aila, *A Style-Based Generator Architecture for Generative Adversarial
-   Networks*, CVPR 2019. Uz rad je objavljen skup FFHQ.
-10. A. Radford i sar., *Learning Transferable Visual Models From Natural Language Supervision*,
-    ICML 2021. Težine: Hugging Face, `openai/clip-vit-large-patch14`.
-11. *140k Real and Fake Faces*, Kaggle (`xhlulu/140k-real-and-fake-faces`); korištena kopija:
-    Hugging Face, `TheKernel01/140k-Real-and-Fake-Faces`.
+Brojevi su isti kao u izvještaju i Projektnoj knjizi.
+
+[1] He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In *2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 770–778). IEEE. https://doi.org/10.1109/CVPR.2016.90
+
+[2] Karras, T., Laine, S., & Aila, T. (2019). A style-based generator architecture for generative adversarial networks. In *2019 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 4396–4405). IEEE. https://doi.org/10.1109/CVPR.2019.00453
+
+[3] Li, L., Bao, J., Zhang, T., Yang, H., Chen, D., Wen, F., & Guo, B. (2020). Face X-ray for more general face forgery detection. In *2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 5000–5009). IEEE. https://doi.org/10.1109/CVPR42600.2020.00505
+
+[4] Nightingale, S. J., & Farid, H. (2022). AI-synthesized faces are indistinguishable from real faces and more trustworthy. *Proceedings of the National Academy of Sciences, 119*(8), Article e2120481119. https://doi.org/10.1073/pnas.2120481119
+
+[5] Ojha, U., Li, Y., & Lee, Y. J. (2023). Towards universal fake image detectors that generalize across generative models. In *2023 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 24480–24489). IEEE. https://doi.org/10.1109/CVPR52729.2023.02345
+
+[6] Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., & Sutskever, I. (2021). Learning transferable visual models from natural language supervision. In *Proceedings of the 38th International Conference on Machine Learning* (pp. 8748–8763). PMLR. https://proceedings.mlr.press/v139/radford21a.html
+
+[7] Rothe, R., Timofte, R., & Van Gool, L. (n.d.). *IMDB-WIKI – 500k+ face images with age and gender labels*. ETH Zürich. Retrieved December 22, 2026, from https://data.vision.ee.ethz.ch/cvl/rrothe/imdb-wiki/
+
+[8] Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. In *2017 IEEE International Conference on Computer Vision (ICCV)* (pp. 618–626). IEEE. https://doi.org/10.1109/ICCV.2017.74
+
+[9] Song, H., Huang, S., Dong, Y., & Tu, W.-W. (2023). *Robustness and generalizability of deepfake detection: A study with diffusion models*. arXiv. https://doi.org/10.48550/arXiv.2309.02218
+
+[10] Tan, M., & Le, Q. V. (2019). EfficientNet: Rethinking model scaling for convolutional neural networks. In *Proceedings of the 36th International Conference on Machine Learning* (pp. 6105–6114). PMLR. https://proceedings.mlr.press/v97/tan19a.html
+
+[11] TheKernel01. (2026). *140k real and fake faces* [Data set]. Hugging Face. https://huggingface.co/datasets/TheKernel01/140k-Real-and-Fake-Faces
+
+[12] Wang, S.-Y., Wang, O., Zhang, R., Owens, A., & Efros, A. A. (2020). CNN-generated images are surprisingly easy to spot… for now. In *2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 8692–8701). IEEE. https://doi.org/10.1109/CVPR42600.2020.00872
 
 ## Tim
 
@@ -583,5 +584,5 @@ Tim **Taedium**.
 
 ## Licenca
 
-Kod: MIT. Skupovi podataka imaju vlastite licence — vidi stranice skupova DeepFakeFace i
+Kod je objavljen pod [MIT licencom](LICENSE). Skupovi podataka imaju vlastite licence, vidi stranice skupova DeepFakeFace i
 140k Real and Fake Faces; skup FFHQ je objavljen pod CC BY-NC-SA 4.0.
