@@ -322,10 +322,11 @@ koliko ima insight slika nakon uklanjanja curenja), da bi rezultati bili uporedi
 
 Kod je napisan u Pythonu s bibliotekom PyTorch 2.7 i torchvision 0.22; za E9 još scikit-learn
 (logistička regresija) i Transformers (učitavanje CLIP-a). Treniranje je rađeno na
-grafičkoj kartici NVIDIA GTX 1650 SUPER (4 GB) uz 16 GB radne memorije. Skup je smješten na
+grafičkoj kartici NVIDIA GTX 1650 SUPER (4 GB) uz 16 GB radne memorije; samo su ponavljanja E3 i
+E4 s drugim sjemenima (poglavlje 5.4) rađena na Google Colabu (Tesla T4). Skup je smješten na
 tvrdom disku koji nasumično čita samo 67 fajlova u sekundi, pa smo sve slike spakovali u
 jedan fajl od 3,34 GB koji operativni sistem nakon prvog čitanja drži u memoriji. Svi
-eksperimenti se pokreću jednom komandom s fiksnim sjemenom (dodatak A).
+eksperimenti se pokreću jednom komandom s fiksnim sjemenom 42 (dodatak A).
 
 ## 5. Rezultati
 
@@ -436,6 +437,32 @@ Na poznatim metodama modeli iz E4 ostaju odlični (0,953–0,999).
 Zamjena lica i inpainting, kad su izostavljeni, ostaju slabo prepoznati (0,606 i 0,643). Dobar
 rezultat postoji samo za text2img, i to zato što je u treningu bio inpainting iz iste porodice
 Stable Diffusion — isti obrazac kao u E3.
+
+**Zavise li ovi rezultati od sjemena?** Rezultat jednog treninga dijelom zavisi od slučajnosti:
+koje su slike uzete za trening, kojim redom dolaze i kako je inicijalizovan zadnji sloj. Zato smo svih šest
+modela iz E3 i E4 trenirali još dva puta, sa sjemenima 43 i 44. Podjela na trening, validaciju
+i test je ista, kao i sve postavke.
+
+Tabela: ROC-AUC na testu za tri sjemena (42, 43, 44) — prosjek, u zagradi najmanji i najveći rezultat; podebljano su metode iz treninga
+
+| | trening | insight | inpainting | text2img |
+|---|---|---:|---:|---:|
+| E3 | insight | **0,966 (0,964–0,967)** | 0,514 (0,510–0,522) | 0,359 (0,348–0,376) |
+| E3 | inpainting | 0,656 (0,651–0,658) | **0,996 (0,996–0,996)** | 0,988 (0,988–0,989) |
+| E3 | text2img | 0,491 (0,483–0,504) | 0,719 (0,713–0,731) | **1,000 (1,000–1,000)** |
+| E4 | inpainting + text2img | 0,611 (0,603–0,624) | **0,993 (0,993–0,994)** | **0,999 (0,999–0,999)** |
+| E4 | insight + text2img | **0,955 (0,954–0,955)** | 0,641 (0,631–0,650) | **0,998 (0,998–0,999)** |
+| E4 | insight + inpainting | **0,951 (0,950–0,953)** | **0,984 (0,982–0,987)** | 0,961 (0,948–0,968) |
+
+**Zaključci su isti sa sva tri sjemena.** Na metodama iz treninga razlika između najmanjeg i
+najvećeg rezultata je najviše 0,005, a na nepoznatim najviše 0,03. Detektor zamjene lica generisana lica svaki put
+ocjenjuje kao stvarnija od stvarnih (0,348, 0,376 i 0,354), pa taj nalaz nije slučajnost jednog
+treninga. Trening na dvije metode ni s jednim sjemenom ne nadmašuje bolju od dvije pojedinačne. Detektor
+naučen na text2img na zamjeni lica ostaje oko nasumičnog (0,483–0,504).
+
+Ponavljanja su rađena na drugoj kartici. Da bismo znali koliko to utiče, detektor zamjene lica
+ponovili smo na Colabu i sa sjemenom 42: razlika prema originalu je najviše 0,005. U ostatku rada navodimo rezultate sa
+sjemenom 42, jer su s njim rađeni svi grafovi i sva poređenja.
 
 ### 5.5 Na šta detektor gleda — Grad-CAM (E5)
 
@@ -592,7 +619,8 @@ uspjeh: ona isto tako označi i 93,9 % stvarnih lica, pa skoro sve FFHQ slike pr
 i stvarna i GAN, ocijeni kao stvarna (prepozna 0,4 % StyleGAN lica) i rangira ih nasumično (AUC
 0,491). Detektori koji su vidjeli
 Stable Diffusion su nešto bolji (do 0,623), ali daleko od upotrebljivog. Trening na dvije porodice
-ne daje detektor koji prepoznaje treću, pa problem iz E3 nije vezan samo za DeepFakeFace.
+ne daje detektor koji prepoznaje treću, pa problem iz E3 nije vezan samo za DeepFakeFace. Isto je i s
+druga dva sjemena: modeli iz E3 i E4 tada na GAN licima imaju 0,46–0,62.
 
 **Šta ovaj rezultat ne pokazuje.** FFHQ i StyleGAN su drugi skup nego onaj na kojem su modeli
 trenirani: druge stvarne fotografije, druga rezolucija izvornih slika i drugačiji JPEG. Dio pada
@@ -623,8 +651,10 @@ Tabela: Izostavljena metoda bez GAN-a u treningu (E4) i s njim (E9a), ResNet-18
 **GAN porodica se nauči, ali znanje se ne prenosi.** Kad su StyleGAN lica u treningu, model ih
 prepoznaje skoro savršeno (0,9996–0,9997, prije 0,57–0,62). Na izostavljenoj metodi promjena je
 mala: +0,013 i +0,037 na zamjeni lica i inpaintingu, a na text2img nikakva. Ni ta mala poboljšanja
-ne možemo pripisati baš GAN-u: model iz E9a je vidio i više slika (48.602 naspram 32.602), a
-svaki eksperiment je pokrenut jednom. Cijena na viđenim metodama je mala (zamjena lica najviše,
+ne možemo pripisati baš GAN-u: model iz E9a je vidio i više slika (48.602 naspram 32.602), a E9a
+je pokrenut samo s jednim sjemenom. Na zamjeni lica je 0,619 unutar raspona koji E4 ima s tri
+sjemena (0,603–0,624). Na inpaintingu je 0,680 iznad tog raspona (0,631–0,650), ali bi za tvrdnju o
+poboljšanju trebalo ponoviti i E9a. Cijena na viđenim metodama je mala (zamjena lica najviše,
 0,953 → 0,947). Dodavanje porodica u trening, dakle, rješava samo porodice koje dodamo — isti
 zaključak kao u E4, sada s tri porodice umjesto dvije.
 
@@ -690,8 +720,10 @@ daleko od upotrebljivog. Cijela matrica sa svih osam scenarija je u `results/m9_
 **Šta ovaj rezultat ne pokazuje.** CLIP i CNN se razlikuju u više stvari odjednom: veličina i
 vrsta mreže, podaci za predtrening (400 miliona slika s tekstom naspram ImageNeta) i način
 učenja (zamrznute osobine i linearni klasifikator naspram dotreniranja cijele mreže). Ne znamo
-koja od tih razlika donosi poboljšanje. Svaki scenarij je pokrenut jednom, na jednom uzorku, pa
-za razliku od −0,047 na text2img ne znamo je li stvarna. CLIP je učen na slikama s interneta, pa
+koja od tih razlika donosi poboljšanje. Svaki CLIP scenarij je pokrenut jednom, na jednom uzorku, pa
+njegovu varijabilnost ne znamo. E4 imamo s tri sjemena: na zamjeni lica i inpaintingu ide najviše do
+0,624 i 0,650, daleko ispod CLIP-a (0,872 i 0,940), a na text2img je svaki put iznad njega
+(0,948–0,968 naspram 0,900). CLIP je učen na slikama s interneta, pa
 ne možemo isključiti da je vidio fotografije slične našima, ali nikad nije učen da razlikuje
 stvarno od lažnog. Testirali smo tri metode i jedan GAN, pa nije dokazano da isto vrijedi za
 bilo koju novu metodu.
@@ -785,7 +817,8 @@ stvari odjednom.
   može ostati, a model nije provjeren na slikama prirodnih proporcija.
 - Objašnjenja zašto generalizacija pada su hipoteze potkrijepljene Grad-CAM mapama, ali nisu
   dokazana kontrolisanim eksperimentom.
-- Svaki eksperiment je pokrenut jednom (jedno sjeme), pa nemamo procjenu varijabilnosti.
+- E3 i E4 su ponovljeni s tri sjemena, a ostali eksperimenti jednom, pa za ostale nemamo procjenu
+  varijabilnosti. Ni tri sjemena nisu dovoljna za statistički test, zato navodimo samo raspon.
 - CLIP sonda je trenirana na manjem uzorku od CNN modela (6.000 slika po dijelu skupa) i od njih
   se razlikuje u više stvari odjednom (mreža, predtrening, način učenja); doprinos svake razlike
   nismo razdvojili. CLIP nije dotreniran, a spoj CLIP-a i CNN-a nije testiran.
@@ -823,13 +856,14 @@ generisanim licima. Uslov za to bio je transfer learning — mala mreža od nule
 ništa.
 
 **P2 — nepoznate metode.** Detektor treniran na jednoj metodi na nepoznatoj uglavnom jako gubi:
-AUC pada na 0,35–0,72, a 0,348 je jasno ispod nasumičnog. Prenos radi
+AUC pada na 0,35–0,72, a 0,348 je jasno ispod nasumičnog (s tri sjemena 0,348–0,376). Prenos radi
 samo između metoda iz iste porodice generatora (inpainting → text2img, 0,989).
 
 **P3 — više metoda u treningu.** Ne pomaže onoliko koliko smo očekivali. Model treniran na dvije
 metode na trećoj ima AUC između rezultata dva pojedinačna detektora (0,606 na zamjeni lica,
 0,643 na inpaintingu, 0,948 na generisanim licima) i ni u jednom slučaju ne nadmašuje
-najbolji od njih. Miješanje štiti od najgoreg slučaja, ali ne rješava generalizaciju. Ni treća
+najbolji od njih; isto je i s druga dva sjemena. Miješanje štiti od najgoreg slučaja, ali ne rješava
+generalizaciju. Ni treća
 porodica u treningu (GAN, E9a) to ne mijenja.
 
 **P4 — na šta detektor gleda.** Detektor zamjene lica gleda zalijepljeno lice, inpainting
@@ -916,6 +950,10 @@ python -m src.eksperiment --ime m4_bez_insight    --trening inpainting text2img 
 python -m src.eksperiment --ime m4_bez_inpainting --trening insight text2img    --epohe 6 --n-po-klasi 16301
 python -m src.eksperiment --ime m4_bez_text2img   --trening insight inpainting  --epohe 6 --n-po-klasi 16301
 python -m src.matrica             # matrica 3x3, krive ucenja, graf za E4
+
+# E3 i E4 sa sjemenima 43 i 44: iste komande uz --seed i novo ime, npr.
+python -m src.eksperiment --ime m3_insight_s43 --trening insight --epohe 6 --n-po-klasi 16301 --seed 43
+# svih 12 pokretanja na Colabu: notebooks/colab_sjemena.ipynb; tabela: results/sjemena.md
 
 # E7 (prije E6, jer test otpornosti ucitava i ovaj model)
 python -m src.eksperiment --ime m7_efficientnet_b0_obrada --model efficientnet_b0 --epohe 6 --n-po-klasi 21000 --batch 24 --obrada

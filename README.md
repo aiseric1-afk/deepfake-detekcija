@@ -182,6 +182,8 @@ python -m src.eksperiment --ime m4_bez_insight    --trening inpainting text2img 
 python -m src.eksperiment --ime m4_bez_inpainting --trening insight text2img    --epohe 6 --n-po-klasi 16301
 python -m src.eksperiment --ime m4_bez_text2img   --trening insight inpainting  --epohe 6 --n-po-klasi 16301
 python -m src.matrica          # dopuni grafove za M4
+#    M3 i M4 sa sjemenima 43 i 44: iste komande uz --seed 43 / --seed 44 i novo --ime
+#    (na Colabu: notebooks/colab_sjemena.ipynb)
 
 # 8. analize finalnih modela
 python -m src.evaluacija       # ROC krive, matrice konfuzije, Grad-CAM
@@ -235,6 +237,8 @@ app/
 docs/
   IZVJESTAJ.md     izvjestaj (izvor), IZVJESTAJ.pdf
   napravi_docx.py  izvjestaj u Wordu
+notebooks/
+  colab_sjemena.ipynb  M3 i M4 ponovljeni sa sjemenima 43 i 44
 src/
   config.py        putanje, uredjaj, sjeme
   analiza_m1.py    analiza skupa: format, crno-bijele, perceptualni hes
@@ -343,6 +347,22 @@ pojedinačna — miješanje štiti od najgoreg slučaja, ali ne rješava general
 
 ![Generalizacija na izostavljenu metodu](results/m4_generalizacija.png)
 
+**Ponavljanje s tri sjemena.** M3 i M4 su trenirani još dva puta, sa sjemenima 43 i 44 (ista podjela i
+postavke). Prosjek, u zagradi najmanji i najveći AUC; podebljano su metode iz treninga:
+
+| | trening | insight | inpainting | text2img |
+|---|---|---:|---:|---:|
+| M3 | insight | **0,966 (0,964–0,967)** | 0,514 (0,510–0,522) | 0,359 (0,348–0,376) |
+| M3 | inpainting | 0,656 (0,651–0,658) | **0,996 (0,996–0,996)** | 0,988 (0,988–0,989) |
+| M3 | text2img | 0,491 (0,483–0,504) | 0,719 (0,713–0,731) | **1,000 (1,000–1,000)** |
+| M4 | inpainting + text2img | 0,611 (0,603–0,624) | **0,993 (0,993–0,994)** | **0,999 (0,999–0,999)** |
+| M4 | insight + text2img | **0,955 (0,954–0,955)** | 0,641 (0,631–0,650) | **0,998 (0,998–0,999)** |
+| M4 | insight + inpainting | **0,951 (0,950–0,953)** | **0,984 (0,982–0,987)** | 0,961 (0,948–0,968) |
+
+Zaključci su isti sa sva tri sjemena: detektor zamjene lica generisana lica uvijek ocjenjuje kao
+stvarnija od stvarnih (0,348–0,376), a dvije metode nikad nisu bolje od najbolje jedne. Detalji:
+`results/sjemena.md`.
+
 #### Finalni model — EfficientNet-B0
 
 | Model | Parametara | insight | inpainting | text2img |
@@ -443,7 +463,8 @@ i 8.000 StyleGAN lica.
 | text2img | 0,948 | 0,947 | 0,571 → 0,9997 |
 
 GAN se nauči skoro savršeno, ali se znanje ne prenosi na izostavljenu metodu (+0,013, +0,037,
-−0,001; model je pritom vidio i više slika, 48.602 naspram 32.602). Finalni EfficientNet-B0 s GAN-om
+−0,001; model je pritom vidio i više slika, 48.602 naspram 32.602, a M9 je pokrenut samo s jednim
+sjemenom). Finalni EfficientNet-B0 s GAN-om
 u treningu na našim metodama ostaje isti (0,983 / 0,998 / 1,000), a GAN prepoznaje s 0,9998:
 nova porodica u treningu ne košta ništa, ali pomaže samo na toj porodici.
 
@@ -492,6 +513,8 @@ nepoznate generatore nije pouzdana.
   0,989).
 - **Dvije metode u treningu nisu bolje od najbolje jedne:** na trećoj metodi rezultat ostaje
   između rezultata dva pojedinačna detektora (0,606 / 0,643 / 0,948).
+- **Ta dva nalaza ne zavise od sjemena:** M3 i M4 su ponovljeni s tri sjemena, a ostali
+  eksperimenti jednom.
 - **Bez obrade u treningu detektor nije otporan:** uz pola veličine i JPEG 50 AUC pada na
   0,64–0,72. Trening uz nasumičnu obradu (M7) to podiže na 0,83–0,99, uz mali gubitak na
   neobrađenim slikama (zamjena lica 0,982 → 0,962).
