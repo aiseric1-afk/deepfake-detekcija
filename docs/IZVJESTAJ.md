@@ -21,8 +21,8 @@ Najbolji je bio EfficientNet-B0, prethodno treniran na ImageNetu. Na poznatim me
 od 0,982 do 0,999, dok mala mreža trenirana od nule nije prepoznala zamjenu lica i inpainting. Na
 nepoznatim metodama je slika potpuno drugačija. Model treniran na jednoj metodi na drugima
 uglavnom pada na 0,35 do 0,72, a jedini izuzetak je prenos s inpaintinga na generisana lica
-(0,989), jer obje metode koriste Stable Diffusion. Ni trening na dvije metode nije bio bolji od
-bolje od te dvije. Grad-CAM mape pokazuju da finalni model najviše gleda izmijenjeno lice.
+(0,989), vjerovatno jer obje metode koriste Stable Diffusion. Ni trening na dvije metode nije nadmašio model
+treniran samo na boljoj od njih. Grad-CAM mape pokazuju da finalni model najviše gleda izmijenjeno lice.
 
 Kada se slike smanje i kompresuju, AUC finalnog modela pada na 0,64 do 0,72, a s istom obradom u
 treningu raste na 0,83 do 0,99. Na licima koja je napravio StyleGAN svih 11 modela ima između 0,49
@@ -121,7 +121,7 @@ lažiranjem. Model koji nađe takvu prečicu imao bi odličan rezultat na testu,
 korisno. Našli smo tri.
 
 Prva je format slike. Sve lažne slike su dimenzija 512 × 512 i u RGB formatu. Stvarne su
-različitih dimenzija, širine od 300 do 500 piksela. Uspravnih je 21.993, položenih 6.110, a
+različitih dimenzija, najčešće širine od 300 do 500 piksela. Uspravnih je 21.993, položenih 6.110, a
 kvadratnih samo 1.897. Razlikuju se i po modu boja (RGB 26.445, sivo 2.840, RGBA 664, ostalo 51).
 Modelu bi bilo dovoljno da nauči da je kvadratna slika lažna.
 
@@ -416,7 +416,7 @@ Tabela: Rezultat na metodi koja nije bila u treningu (ROC-AUC)
 
 U sva tri slučaja rezultat je između rezultata dva modela trenirana na po jednoj metodi (tabela 11
 i slika 7). Trening na dvije metode štiti od najlošijeg slučaja, jer više nema vrijednosti 0,348,
-ali nije bolji od bolje od te dvije. Inpainting sam prepoznaje text2img s 0,989, a kada mu se doda
+ali nije bolji od modela treniranog samo na boljoj od njih. Inpainting sam prepoznaje text2img s 0,989, a kada mu se doda
 zamjena lica, s 0,948. Zamjena lica i inpainting ostaju slabo prepoznati (0,606 i 0,643). Na
 metodama iz treninga ovi modeli su i dalje odlični (od 0,953 do 0,999).
 
@@ -547,7 +547,7 @@ provjerili.
 Na neobrađenim slikama je rezultat malo pao: na zamjeni lica sa 0,982 na 0,962, a na inpaintingu
 sa 0,998 na 0,991. Na pragu 0,5 udio stvarnih slika označenih kao lažne porastao je sa 3,0% na
 4,7%, a udio propuštenih zamjena lica sa 14,8% na 18,3%. Za neobrađene slike je zato bolji prvi
-model, a za slike s interneta ovaj.
+model, a za smanjene i kompresovane slike ovaj.
 
 Treba imati na umu da su obrade u testu slične onima iz treninga. Ne znamo kako bi se model
 ponašao na nekoj koju nije vidio, npr. na snimku ekrana ili izoštrenoj slici. Ovaj eksperiment ne
@@ -779,7 +779,7 @@ ImageNeta, jer mala mreža od nule nije naučila skoro ništa.
 samo s inpaintinga na text2img (0,989), a obje metode koriste Stable Diffusion.
 
 **P3.** Trening na dvije metode štiti od najlošijeg slučaja, ali ni s jednim sjemenom nije bio
-bolji od bolje od te dvije pojedinačno.
+bolji od modela treniranog samo na boljoj od njih.
 
 **P4.** Finalni model uglavnom gleda izmijenjeni dio slike, a ne pozadinu. Modeli trenirani na
 jednoj metodi to rade slabije, i to uglavnom samo na metodi koju poznaju.

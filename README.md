@@ -61,7 +61,7 @@ E2 i E4 su M4, E3 je M3, E5 i E6 su M5, a E7, E8 i E9 su M7, M8 i M9.
 | 4. Više metoda (M4) | pomaže li druga metoda u treningu? | trening na dvije, test na trećoj | 0,606 / 0,643 / 0,948, nije bolje od najbolje jedne | finalni model EfficientNet-B0 |
 | 5. Objašnjenje i otpornost (M5) | gleda li lice; preživi li obradu? | Grad-CAM; JPEG i smanjivanje | gleda izmijenjeni dio; uz obradu 0,64–0,72 → **problem 2** | rješenje u koraku 6 |
 | 6. Obrada u treningu (M7) | rješenje za problem 2 | isti test otpornosti | 0,64–0,72 → 0,83–0,99 | **problem 2 riješen** za obrade iz treninga |
-| 7. GAN lica (M8) | problem 1 na novoj porodici | 11 modela na 20.000 GAN lica, bez ponovnog treniranja | 0,49–0,62 | rješenja u koraku 8 |
+| 7. GAN lica (M8) | problem 1 na novoj porodici | 11 modela na 10.000 GAN i 10.000 stvarnih lica, bez ponovnog treniranja | 0,49–0,62 | rješenja u koraku 8 |
 | 8. Rješenje (M9) | rješenje za problem 1 | (a) GAN u treningu; (b) CLIP osobine + linearni klasifikator | (a) GAN se nauči (0,9996), a izostavljena metoda ostaje 0,619 / 0,680 / 0,947; (b) CLIP: 0,872 / 0,940 / 0,900, GAN lica 0,722, poznate metode nešto niže | **problem 1 djelimično riješen** CLIP osobinama; GAN u treningu pomaže samo na GAN-u |
 | 9. Demo (M6) | – | – | – | aplikacija za jednu sliku |
 
@@ -336,7 +336,7 @@ samo mu je prag odluke bio pomjeren.
 ResNet-18, svaki model treniran samo na jednoj metodi (16.301 stvarnih + 16.301 lažnih).
 Na metodi koju je vidio detektor je skoro savršen, a na nepoznatoj uglavnom jako pada (0,35–0,72). Detektor zamjene lica na generisanim slikama ima AUC 0,348, **ispod
 nasumičnog**: sistematski ih ocjenjuje kao stvarnije od stvarnih fotografija. Prenos radi
-samo unutar iste porodice generatora (inpainting → text2img, oba Stable Diffusion).
+samo unutar iste porodice generatora, i to u jednom smjeru (inpainting → text2img 0,989, obrnuto 0,715; oba Stable Diffusion).
 
 ### Korak 4: više metoda u treningu (M4) i finalni model
 
@@ -449,7 +449,7 @@ StyleGAN-a.
 
 Prag 0,5. Svi modeli: `results/m8_gan_test.md`.
 
-**Nijedan model ne prepoznaje GAN lica** (AUC 0,49–0,62), iako svi osim malog CNN-a na svojim
+**Nijedan od 11 modela ne prepoznaje GAN lica** (AUC 0,49–0,62), iako svi osim malog CNN-a na svojim
 metodama imaju 0,97–1,00. Finalni model propušta tri od četiri StyleGAN lica. To je isti problem
 kao u M3, i kod modela koji su vidjeli sve tri metode. Dio pada može biti i od promjene skupa
 (druge stvarne fotografije), a ne samo od nove metode; to nismo razdvojili.
@@ -514,8 +514,8 @@ nepoznate generatore nije pouzdana.
 
 Na metodama iz treninga finalni model radi veoma dobro (AUC 0,982 / 0,998 / 0,999), a na nepoznatim
 rezultat uglavnom pada na 0,35–0,72. Dobar prenos smo dobili samo s inpaintinga na text2img (0,989).
-Trening na dvije metode nije bio bolji od bolje od te dvije, a GAN lica nije prepoznao nijedan od 11
-modela (0,49–0,62).
+Trening na dvije metode nije nadmašio model treniran samo na boljoj od njih, a GAN lica nije prepoznao nijedan od 11
+modela (0,49–0,62). Grad-CAM pokazuje da finalni model uglavnom gleda izmijenjeni dio slike, a ne pozadinu.
 
 Kompresija i smanjivanje spuštaju AUC finalnog modela na 0,64–0,72, a s istom vrstom obrade u treningu
 raste na 0,83–0,99. CLIP osobine na izostavljenoj metodi daju 0,872 / 0,940 / 0,900 umjesto
@@ -586,3 +586,8 @@ Tim **Taedium**.
 
 Kod je objavljen pod [MIT licencom](LICENSE). Skupovi podataka imaju vlastite licence, vidi stranice skupova DeepFakeFace i
 140k Real and Fake Faces; skup FFHQ je objavljen pod CC BY-NC-SA 4.0.
+
+MIT licenca se odnosi samo na kod. Slike lica u `app/primjeri/` i na slikama u `results/` potiču iz
+korištenih skupova (DeepFakeFace, čije su stvarne fotografije iz IMDB-WIKI, te FFHQ i StyleGAN lica iz
+skupa 140k Real and Fake Faces). Za njih važe licence tih skupova, a ne MIT, i koristimo ih samo za
+akademsko istraživanje.
